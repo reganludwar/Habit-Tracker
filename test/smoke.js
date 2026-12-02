@@ -2228,7 +2228,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   ok(!sandbox.minDone({mantra:true,mob:1,w_dog:true,snkLog:[]}),'minimum: an empty snack log is not a snack');
   ok(sandbox.minDone({mantra:true,mob:1,lift:true}),'minimum: a lift covers both the movement and the snack');
   ok(sandbox.minDone({mantra:true,mob:1,c_incl:true,snkLog:sn}),'minimum: a cardio session counts as the walk');
-  ok(!sandbox.minDone({mantra:true,mob:1,c_incl:true}),'minimum: cardio alone does not cover the snack');
+  ok(sandbox.minDone({mantra:true,mob:1,w_dog:true,c_incl:true})&&sandbox.minDone({mantra:true,mob:1,c_incl:true}),'minimum: a cardio session covers the snack (and the walk)');
   ok(!sandbox.minDone({mantra:true,mob:0,w_dog:true,snkLog:sn}),'minimum: zero mobility does not count');
   var day={mantra:true,mob:1,w_eve:true,snkLog:sn};
   put(1,day);put(2,day);put(3,day);

@@ -1802,10 +1802,10 @@ function moveBtnHTML(vd){var lift=!!state.lift,card=cardioDoneToday(),tag=woTagF
    tight-areas live on the Stretch tab. Tap a pill to complete it — it fills green. */
 /* ===== Minimum day: the bare-minimum daily win, built from boxes that already exist =====
    Mantra + Stretch (mobility) + one walk (a lift or cardio session also counts as the movement) + one
-   exercise snack (a logged snack, or a lift, which is a bigger version). No new state: it is read from
+   exercise snack (a logged snack, or a lift or cardio session, which are bigger versions). No new state: it is read from
    the day blob, so history and the streak use one rule. */
 function minMoved(ds){ds=ds||{};for(var i=0;i<WALKS3.length;i++)if(ds[WALKS3[i].id])return true;return !!ds.lift||cardioDoneOn(ds);}
-function minSnacked(ds){ds=ds||{};return (ds.snkLog&&ds.snkLog.length>0)||!!ds.lift;}
+function minSnacked(ds){ds=ds||{};return (ds.snkLog&&ds.snkLog.length>0)||!!ds.lift||cardioDoneOn(ds);}
 function minParts(ds){ds=ds||{};return [['Mantra',!!ds.mantra],['Stretch',ds.mob>=1],['One walk',minMoved(ds)],['One snack',!!minSnacked(ds)]];}
 function minDone(ds){var p=minParts(ds);for(var i=0;i<p.length;i++)if(!p[i][1])return false;return true;}
 /* Consecutive minimum days ending today. An unfinished today does not break the chain: if today isn't done yet, count from yesterday. */
