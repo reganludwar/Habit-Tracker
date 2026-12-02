@@ -2217,26 +2217,29 @@ sandbox.closeSheet&&sandbox.closeSheet();
   // sync yesterday URL
   ok(sandbox.healthShortcutURL('Copy My Stats Yesterday')==='shortcuts://run-shortcut?name=Copy%20My%20Stats%20Yesterday'&&sandbox.healthShortcutURL()==='shortcuts://run-shortcut?name=Copy%20My%20Stats%20Today','sync: yesterday shortcut URL, default is Copy My Stats Today');
 ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Health today</.test(html)&&/class="reset-btn sync-btn" onclick="healthSyncNow\('Copy My Stats Yesterday'\)">[^<]*Sync Apple Health yesterday</.test(html)&&!/sync-btn2/.test(html),'both sync buttons share one style and are labelled today / yesterday');
-// ---- Minimum day: mantra + stretch + one movement, read from existing boxes; shared streak ----
+// ---- Minimum day: mantra + stretch + one walk + one exercise snack, read from existing boxes ----
 (function(){
   var _s=new Map(store);store.clear();
   var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
   function put(n,o){store.set(sandbox.storeKeyForDate(ago(n)),JSON.stringify(o));}
-  ok(!sandbox.minDone({})&&!sandbox.minDone({mantra:true,mob:1})&&!sandbox.minDone({mantra:true,w_dog:true})&&!sandbox.minDone({mob:1,w_dog:true}),'minimum: needs mantra, stretch and a movement');
-  ok(sandbox.minDone({mantra:true,mob:1,w_dog:true}),'minimum: mantra + stretch + a walk counts');
-  ok(sandbox.minDone({mantra:true,mob:1,lift:true}),'minimum: a lift counts as the movement');
-  ok(sandbox.minDone({mantra:true,mob:1,c_incl:true}),'minimum: a cardio session counts as the movement');
-  ok(!sandbox.minDone({mantra:true,mob:0,w_dog:true}),'minimum: zero mobility does not count');
-  var full={mantra:true,mob:1,w_dog:true,w_wife:true,w_eve:true,lift:true,vit:true};
-  put(1,full);put(2,{mantra:true,mob:1,w_eve:true});put(3,full);
+  var sn=[{id:'x'}];
+  ok(!sandbox.minDone({})&&!sandbox.minDone({mantra:true,mob:1,w_dog:true})&&!sandbox.minDone({mantra:true,mob:1,snkLog:sn})&&!sandbox.minDone({mob:1,w_dog:true,snkLog:sn}),'minimum: needs mantra, stretch, a walk and a snack');
+  ok(sandbox.minDone({mantra:true,mob:1,w_dog:true,snkLog:sn}),'minimum: all four parts counts');
+  ok(!sandbox.minDone({mantra:true,mob:1,w_dog:true,snkLog:[]}),'minimum: an empty snack log is not a snack');
+  ok(sandbox.minDone({mantra:true,mob:1,lift:true}),'minimum: a lift covers both the movement and the snack');
+  ok(sandbox.minDone({mantra:true,mob:1,c_incl:true,snkLog:sn}),'minimum: a cardio session counts as the walk');
+  ok(sandbox.minDone({mantra:true,mob:1,w_dog:true,c_incl:true})&&sandbox.minDone({mantra:true,mob:1,c_incl:true}),'minimum: a cardio session covers the snack (and the walk)');
+  ok(!sandbox.minDone({mantra:true,mob:0,w_dog:true,snkLog:sn}),'minimum: zero mobility does not count');
+  var day={mantra:true,mob:1,w_eve:true,snkLog:sn};
+  put(1,day);put(2,day);put(3,day);
   ok(sandbox.minStreak()===3,'streak: an unfinished today does not break the chain (3 from yesterday back)');
-  put(0,{mantra:true,mob:1,w_dog:true});
+  put(0,day);
   ok(sandbox.minStreak()===4,'streak: finishing the minimum today extends it to 4');
-  put(2,{mantra:true,w_eve:true});   // gap: no stretch
-  ok(sandbox.minStreak()===2,'streak: a day missing a part breaks the chain');
-  sandbox.state={mantra:true,mob:1};var line=sandbox.minLineHTML();
-  ok(/Minimum: /.test(line)&&/class="on">[^<]*Mantra/.test(line)&&!/Minimum done/.test(line),'line: shows which parts are done while incomplete');
-  sandbox.state={mantra:true,mob:1,w_dog:true};ok(/Minimum done/.test(sandbox.minLineHTML()),'line: shows Minimum done when complete');
+  put(2,{mantra:true,mob:1,w_eve:true});   // gap: no snack
+  ok(sandbox.minStreak()===2,'streak: a day missing the snack breaks the chain');
+  sandbox.state={mantra:true,mob:1,w_dog:true};var line=sandbox.minLineHTML();
+  ok(/Minimum: /.test(line)&&/class="on">[^<]*Mantra/.test(line)&&/One snack/.test(line)&&!/Minimum done/.test(line),'line: shows which parts are done while incomplete');
+  sandbox.state={mantra:true,mob:1,w_dog:true,snkLog:sn};ok(/Minimum done/.test(sandbox.minLineHTML()),'line: shows Minimum done when complete');
   sandbox.state={};
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();

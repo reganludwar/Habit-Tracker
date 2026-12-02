@@ -1801,12 +1801,13 @@ function moveBtnHTML(vd){var lift=!!state.lift,card=cardioDoneToday(),tag=woTagF
    crossing-out). Weekday adds Stretch + Workout beside the walks; the Stretch routine and
    tight-areas live on the Stretch tab. Tap a pill to complete it — it fills green. */
 /* ===== Minimum day: the bare-minimum daily win, built from boxes that already exist =====
-   Mantra + Stretch (mobility) + any one movement (a walk, a lift or a cardio session). No new
-   state: it is read from the day blob, so history and the streak use one rule. A full day always
-   meets it, so minimum days and full days share one streak. */
+   Mantra + Stretch (mobility) + one walk (a lift or cardio session also counts as the movement) + one
+   exercise snack (a logged snack, or a lift or cardio session, which are bigger versions). No new state: it is read from
+   the day blob, so history and the streak use one rule. */
 function minMoved(ds){ds=ds||{};for(var i=0;i<WALKS3.length;i++)if(ds[WALKS3[i].id])return true;return !!ds.lift||cardioDoneOn(ds);}
-function minParts(ds){ds=ds||{};return [['Mantra',!!ds.mantra],['Stretch',ds.mob>=1],['One walk',minMoved(ds)]];}
-function minDone(ds){var p=minParts(ds);return p[0][1]&&p[1][1]&&p[2][1];}
+function minSnacked(ds){ds=ds||{};return (ds.snkLog&&ds.snkLog.length>0)||!!ds.lift||cardioDoneOn(ds);}
+function minParts(ds){ds=ds||{};return [['Mantra',!!ds.mantra],['Stretch',ds.mob>=1],['One walk',minMoved(ds)],['One snack',!!minSnacked(ds)]];}
+function minDone(ds){var p=minParts(ds);for(var i=0;i<p.length;i++)if(!p[i][1])return false;return true;}
 /* Consecutive minimum days ending today. An unfinished today does not break the chain: if today isn't done yet, count from yesterday. */
 function minStreak(){var d=new Date();d.setHours(0,0,0,0);if(!minDone(loadStateForDate(d)))d.setDate(d.getDate()-1);var n=0;for(var i=0;i<400;i++){if(minDone(loadStateForDate(d))){n++;d.setDate(d.getDate()-1);}else break;}return n;}
 function minLineHTML(){var p=minParts(state),done=minDone(state),n=minStreak(),h='<div class="min-line'+(done?' done':'')+'">';
