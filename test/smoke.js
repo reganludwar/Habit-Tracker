@@ -2217,6 +2217,31 @@ sandbox.closeSheet&&sandbox.closeSheet();
   // sync yesterday URL
   ok(sandbox.healthShortcutURL('Copy My Stats Yesterday')==='shortcuts://run-shortcut?name=Copy%20My%20Stats%20Yesterday'&&sandbox.healthShortcutURL()==='shortcuts://run-shortcut?name=Copy%20My%20Stats%20Today','sync: yesterday shortcut URL, default is Copy My Stats Today');
 ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Health today</.test(html)&&/class="reset-btn sync-btn" onclick="healthSyncNow\('Copy My Stats Yesterday'\)">[^<]*Sync Apple Health yesterday</.test(html)&&!/sync-btn2/.test(html),'both sync buttons share one style and are labelled today / yesterday');
+// ---- Minimum day: stretch + 5 minutes of movement, shared streak with full days ----
+(function(){
+  var _s=new Map(store);store.clear();
+  var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
+  function put(n,o){store.set(sandbox.storeKeyForDate(ago(n)),JSON.stringify(o));}
+  ok(!sandbox.minDone({})&&!sandbox.minDone({min_str:true})&&!sandbox.minDone({min_mov:true}),'minimum: needs both boxes');
+  ok(sandbox.minDone({min_str:true,min_mov:true}),'minimum: both ticked by hand counts');
+  ok(sandbox.minStrSrc({mob:1})==='mobility'&&sandbox.minDone({mob:1,w_dog:true}),'minimum: mobility + a walk count without tapping');
+  ok(sandbox.minDone({min_str:true,lift:true})&&sandbox.minMovSrc({lift:true})==='lift','minimum: a lift counts as the movement');
+  ok(sandbox.minDone({min_str:true,c_incl:true})&&sandbox.minMovSrc({c_incl:true})==='cardio','minimum: a cardio session counts as the movement');
+  ok(!sandbox.minDone({mob:0,w_dog:true}),'minimum: movement alone is not enough');
+  // streak: today unfinished must not break a chain that ended yesterday
+  put(1,{min_str:true,min_mov:true});put(2,{mob:1,lift:true});put(3,{min_str:true,min_mov:true});
+  ok(sandbox.minStreak()===3,'streak: an unfinished today does not break the chain (3 from yesterday back)');
+  put(0,{min_str:true,min_mov:true});
+  ok(sandbox.minStreak()===4,'streak: finishing today extends it to 4');
+  put(2,{min_str:true});   // gap: stretch only, no movement
+  ok(sandbox.minStreak()===2,'streak: a day missing the movement breaks the chain');
+  // toggle respects the day lock
+  sandbox.state={locked:true};sandbox.viewDow=d.getDay();sandbox.toggleMin('min_str');
+  ok(!sandbox.state.min_str,'toggleMin: a locked day ignores taps');
+  sandbox.state={};sandbox.toggleMin('min_str');
+  ok(sandbox.state.min_str===true,'toggleMin: an unlocked day toggles the box');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
   // distance on the weekly review
   store.clear();
   var wd=[];for(var i=7;i>=1;i--)wd.push(ago(i));
