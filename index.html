@@ -1319,7 +1319,9 @@ var SNACK_EX=[
   {id:'sx_lift', lbl:'Workout',             sub:'Your lift session',        kind:'workout', vig:false,unit:'',   workout:true, muscles:[]},
   {id:'sx_test',lbl:'Fitness Test',        sub:'Weekly test session',      kind:'test',    vig:false,unit:'',   test:true, muscles:[]},
   {id:'sx_squat',lbl:'Bodyweight Squats',   sub:'Feed-the-dog reps',        kind:'strength',vig:false,unit:'reps',muscles:['quads','glutes','hamstrings']},
+  {id:'sx_goblet',lbl:'Goblet Squats',    sub:'Hold one PowerBlock at the chest', kind:'strength',vig:false,unit:'reps',reps:[5,8,10,12,15,20],muscles:['quads','glutes','hamstrings']},
   {id:'sx_push', lbl:'Pushups',             sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:['chest','shoulders','triceps']},
+  {id:'sx_bench',lbl:'Bench Press',      sub:'Dumbbell bench',                   kind:'strength',vig:false,unit:'reps',reps:[5,8,10,12,15,20],muscles:['chest','shoulders','triceps']},
   {id:'sx_pull', lbl:'Pull-Ups',            sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:['back','biceps']},
   {id:'sx_calf', lbl:'Calf Raises',         sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:[]}
 ];
@@ -2066,7 +2068,7 @@ function snkOpenAmt(ex,meal){var e=snackExById(ex);if(!e)return;if(e.test){snkQu
   if(e.light||e.workout)return snkQuickLog(ex,meal);if(e.unit==='min')return snkOpenBurst(ex,meal);sheetMode='snkAmt';snkActiveEx=ex;snkActiveMeal=meal||'';
   document.getElementById('shtTitle').textContent=e.lbl;
   document.getElementById('shtSub').textContent='Tap the amount';
-  var nums=SNK_REPS,h='<div class="num-grid">';
+  var nums=e.reps||SNK_REPS,h='<div class="num-grid">';
   for(var i=0;i<nums.length;i++)h+='<div class="num-btn" onclick="snkLogAmt('+nums[i]+')">'+nums[i]+'</div>';
   h+='</div><div class="snk-unit-note">reps</div>';
   document.getElementById('shtBody').innerHTML=h;

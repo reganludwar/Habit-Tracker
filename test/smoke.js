@@ -2082,6 +2082,15 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(sandbox.state.snkLog.length===nBefore+1&&tEnt.ex==='sx_test'&&tEnt.amt===0,'Fitness Test one-taps in as a snack entry (no amount sheet)');
   ok(sandbox.viewMode==='test','Fitness Test then opens the Test tab');
   ok(sandbox.minSnacked({snkLog:[tEnt]}),'Fitness Test counts as the minimum-day snack');
+  // goblet squats + bench press: weighted lifts, so the amount grid starts at 5 (not 10)
+  var gb=sandbox.snackExById('sx_goblet'),bp=sandbox.snackExById('sx_bench');
+  ok(gb&&bp&&gb.kind==='strength'&&bp.kind==='strength'&&gb.unit==='reps'&&bp.unit==='reps','Goblet Squats and Bench Press are in the snack catalog as rep snacks');
+  sandbox.snkOpenAmt('sx_bench','');var _bg=sandbox.document.getElementById('shtBody').innerHTML;
+  ok(/snkLogAmt\(5\)/.test(_bg)&&/snkLogAmt\(8\)/.test(_bg)&&!/snkLogAmt\(50\)/.test(_bg),'Bench Press offers a lifter-sized rep grid (5-20)');
+  sandbox.snkLogAmt(8);var _be=sandbox.state.snkLog[sandbox.state.snkLog.length-1];
+  ok(_be.ex==='sx_bench'&&_be.amt===8,'Bench Press logs the chosen reps');
+  sandbox.snkOpenAmt('sx_squat','');ok(/snkLogAmt\(50\)/.test(sandbox.document.getElementById('shtBody').innerHTML),'exercises without their own list keep the standard rep grid');
+  sandbox.closeSheet();
   sandbox.setView('snacks');ok(/Fitness Test/.test(sandbox.document.getElementById('root').innerHTML),'Fitness Test is listed in the Log a Snack menu');
   ok(!/snk-tag|CARDIO<|STR<|LIFT<|TEST<|VO₂MAX<\/span>/.test(sandbox.document.getElementById('root').innerHTML.split('Log a Snack')[1]||''),'the Log a Snack menu shows names only, no category tags');
 
