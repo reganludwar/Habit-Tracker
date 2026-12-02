@@ -187,6 +187,9 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .mantra-chk{font-size:0.66rem;color:var(--muted);margin-top:5px;letter-spacing:.03em}
 .mantra.done .mantra-chk{color:var(--green);font-weight:700}
 .sec-btns{padding:10px}
+.min-line{margin:6px 16px 0;text-align:center;font-size:0.75rem;color:var(--muted)}
+.min-line .on{color:var(--green)}
+.min-line.done{color:var(--green);font-weight:700}
 .floor-hint{font-size:0.72rem;color:var(--muted);text-align:center;margin-top:8px}
 .move-go{font-size:0.72rem;font-weight:700;color:var(--accent);border:1px solid var(--border);border-radius:14px;padding:5px 11px;margin-left:6px;cursor:pointer;white-space:nowrap}
 .gsoon{padding:14px 16px;font-size:0.82rem;color:var(--muted);line-height:1.5}
@@ -1758,7 +1761,7 @@ function fatLossHTML(vd){
    (the non-negotiables that define a won day; adapts weekday vs weekend), then bonus extras.
    Completion is soft-green everywhere — never crossed out. The data (Fat-Loss card, Health) lives
    on the Goals tab. */
-var MANTRA='I never skip the dog. Today I don’t skip me.';
+var MANTRA='Health is everything. Discipline equals freedom. Go get it.';
 var CAL_TARGET=2200;
 /* Per-day lock: freezes the Day-page pills so a finished day can't be changed by an accidental tap.
    Stored per day in state.locked; unlock to edit again. */
@@ -1797,6 +1800,19 @@ function moveBtnHTML(vd){var lift=!!state.lift,card=cardioDoneToday(),tag=woTagF
 /* One Floor card, one button language: every unit is a soft-green pill (no checkboxes, no
    crossing-out). Weekday adds Stretch + Workout beside the walks; the Stretch routine and
    tight-areas live on the Stretch tab. Tap a pill to complete it — it fills green. */
+/* ===== Minimum day: the bare-minimum daily win, built from boxes that already exist =====
+   Mantra + Stretch (mobility) + any one movement (a walk, a lift or a cardio session). No new
+   state: it is read from the day blob, so history and the streak use one rule. A full day always
+   meets it, so minimum days and full days share one streak. */
+function minMoved(ds){ds=ds||{};for(var i=0;i<WALKS3.length;i++)if(ds[WALKS3[i].id])return true;return !!ds.lift||cardioDoneOn(ds);}
+function minParts(ds){ds=ds||{};return [['Mantra',!!ds.mantra],['Stretch',ds.mob>=1],['One walk',minMoved(ds)]];}
+function minDone(ds){var p=minParts(ds);return p[0][1]&&p[1][1]&&p[2][1];}
+/* Consecutive minimum days ending today. An unfinished today does not break the chain: if today isn't done yet, count from yesterday. */
+function minStreak(){var d=new Date();d.setHours(0,0,0,0);if(!minDone(loadStateForDate(d)))d.setDate(d.getDate()-1);var n=0;for(var i=0;i<400;i++){if(minDone(loadStateForDate(d))){n++;d.setDate(d.getDate()-1);}else break;}return n;}
+function minLineHTML(){var p=minParts(state),done=minDone(state),n=minStreak(),h='<div class="min-line'+(done?' done':'')+'">';
+  if(done)h+='&#10003; Minimum done';else{h+='Minimum: ';for(var i=0;i<p.length;i++)h+=(i?' &middot; ':'')+'<span class="'+(p[i][1]?'on':'')+'">'+(p[i][1]?'&#10003; ':'')+p[i][0]+'</span>';}
+  if(n)h+=' &middot; '+n+(n===1?' day':' days')+' in a row';
+  return h+'</div>';}
 function floorCardHTML(vd){var dow=vd.getDay(),wknd=(dow===0||dow===6),h='';
   h+='<div class="dsec"><div class="sec-lbl">Today’s Floor</div><div class="sec-card sec-btns">';
   h+=walksHTML(WALKS3);
@@ -1923,6 +1939,7 @@ function renderDay(){var sc=S[viewDow],it=(weekOffset===0&&viewDow===todayDow),v
   h+='<div class="day-lockable'+(locked?' locked':'')+'">';
   h+=dayHeroHTML(vd);
   h+=wlDayStripHTML();
+  h+=minLineHTML();
   h+=floorCardHTML(vd);
   h+=bonusCardHTML(vd);
   h+='</div>';
