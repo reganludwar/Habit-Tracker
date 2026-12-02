@@ -1831,7 +1831,7 @@ function bonusCardHTML(vd){var dow=vd.getDay(),wknd=(dow===0||dow===6),liftDay=!
   var sn=standCount(),snk=(state.snkLog||[]).length,cardioIsBonus=wknd||liftDay,cardioGreen=cardioIsBonus&&cardioDoneToday();
   var standBtn='<div class="gcell'+(sn>0?' done-green':'')+'" onclick="standCycle()"><div class="gcell-main">Stand '+sn+'</div></div>';
   var cardioBtn=cardioIsBonus?'<div class="gcell'+(cardioGreen?' done-green':'')+'" onclick="openCardioSheet()"><div class="gcell-main">Cardio</div></div>':'';
-  var snackBtn='<div class="gcell" onclick="setView(\'snacks\')"><div class="gcell-main">'+snk+' snack'+(snk===1?'':'s')+'</div></div>';
+  var snackBtn='<div class="gcell'+(snk>0?' done-green':'')+'" onclick="setView(\'snacks\')"><div class="gcell-main">'+snk+' snack'+(snk===1?'':'s')+'</div></div>';
   return '<div class="dsec"><div class="sec-lbl">Bonus</div><div class="sec-card sec-btns"><div class="cgrid '+(cardioIsBonus?'c3':'c2')+'">'+standBtn+cardioBtn+snackBtn+'</div></div></div>';}
 var wlEditing=false;
 function wlFmtShort(ms){var d=new Date(ms);return MONTHS_S[d.getMonth()]+' '+d.getDate();}

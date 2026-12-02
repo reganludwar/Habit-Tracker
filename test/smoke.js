@@ -1955,6 +1955,18 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   sandbox.state={};sandbox.state['c_incl']=true;sandbox.viewDow=0; // Sunday
   var _bSun=sandbox.bonusCardHTML(sandbox.getDateForDow(0));
   ok(/done-green[^>]*>[\s\S]*?gcell-main">Cardio</.test(_bSun),'on a weekend cardio is a bonus and lights the Bonus Cardio pill');
+  // every Bonus pill greens when its thing is done (checked per pill, so one green pill can't mask another)
+  function _pill(html,label){var m=html.match(new RegExp('<div class="gcell( done-green)?" onclick="[^"]*"><div class="gcell-main">'+label));return m?!!m[1]:null;}
+  sandbox.state={};sandbox.viewDow=1;var _b0=sandbox.bonusCardHTML(sandbox.getDateForDow(1));
+  ok(_pill(_b0,'Stand')===false&&_pill(_b0,'Cardio')===false&&_pill(_b0,'0 snacks')===false,'Bonus: nothing done, no pill is green');
+  sandbox.state={standN:2};var _bS=sandbox.bonusCardHTML(sandbox.getDateForDow(1));
+  ok(_pill(_bS,'Stand 2')===true&&_pill(_bS,'Cardio')===false,'Bonus: Stand greens on its own');
+  sandbox.state={snkLog:[{ex:'sx_push',amt:10,ts:1}]};var _bK=sandbox.bonusCardHTML(sandbox.getDateForDow(1));
+  ok(_pill(_bK,'1 snack')===true&&_pill(_bK,'Stand')===false&&_pill(_bK,'Cardio')===false,'Bonus: a logged snack greens the snack pill on its own');
+  sandbox.state={snkLog:[{ex:'sx_push',amt:10,ts:1},{ex:'sx_pull',amt:3,ts:2}]};
+  ok(_pill(sandbox.bonusCardHTML(sandbox.getDateForDow(1)),'2 snacks')===true,'Bonus: several snacks keep the pill green');
+  sandbox.state={c_incl:true};var _bC=sandbox.bonusCardHTML(sandbox.getDateForDow(1));
+  ok(_pill(_bC,'Cardio')===true&&_pill(_bC,'Stand')===false&&_pill(_bC,'0 snacks')===false,'Bonus: cardio greens on its own');
   // tight-areas entry point moved to the Stretch tab (not orphaned when the day row went away)
   sandbox.viewMode='stretch';sandbox.stSet='floor';sandbox.renderStretch();
   var _sth=sandbox.document.getElementById('root').innerHTML;
