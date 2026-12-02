@@ -2065,6 +2065,12 @@ sandbox.closeSheet&&sandbox.closeSheet();
   var wEnt=sandbox.state.snkLog[sandbox.state.snkLog.length-1];
   ok(wEnt.ex==='sx_lift'&&wEnt.wtag===sandbox.S[sandbox.viewDow].tag,'a workout one-taps in and records the day\'s lift tag');
   ok(sandbox.snkTag(sandbox.snackExById('sx_lift')).indexOf('LIFT')>=0,'the workout option carries a LIFT tag');
+  var nBefore=sandbox.state.snkLog.length;sandbox.snkOpenAmt('sx_test','');
+  var tEnt=sandbox.state.snkLog[sandbox.state.snkLog.length-1];
+  ok(sandbox.state.snkLog.length===nBefore+1&&tEnt.ex==='sx_test'&&tEnt.amt===0,'Fitness Test one-taps in as a snack entry (no amount sheet)');
+  ok(sandbox.viewMode==='test','Fitness Test then opens the Test tab');
+  ok(sandbox.snkTag(sandbox.snackExById('sx_test')).indexOf('TEST')>=0&&sandbox.minSnacked({snkLog:[tEnt]}),'Fitness Test carries a TEST tag and counts as the minimum-day snack');
+  sandbox.setView('snacks');ok(/Fitness Test/.test(sandbox.document.getElementById('root').innerHTML),'Fitness Test is listed in the Log a Snack menu');
 
   // -- cardio routes to the burst logger; detail capture + RPE chips --
   sandbox.snkOpenAmt('sx_tread','');

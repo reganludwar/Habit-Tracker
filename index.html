@@ -1321,6 +1321,7 @@ var SNACK_EX=[
   {id:'sx_block',lbl:'Run',                 sub:'Outdoor',                  kind:'cardio',  vig:false,unit:'min', muscles:[],how:'Easy-to-moderate outdoor run, Zone 2-3. Keep it relaxed. 10-30 min.',seed:{min:15}},
   {id:'sx_tread',lbl:'HIIT',                sub:'Zone 5 · intervals',       kind:'cardio',  vig:true, unit:'min', muscles:[],how:'Zone 5 VO2max session. Warm up 10 min, then 6 × 1 min HARD (RPE 9) / 90s easy; progress to 4 × 4 min. Raise incline first, then speed. Cool down 5 min.',seed:{min:20}},
   {id:'sx_lift', lbl:'Workout',             sub:'Your lift session',        kind:'workout', vig:false,unit:'',   workout:true, muscles:[]},
+  {id:'sx_test',lbl:'Fitness Test',        sub:'Weekly test session',      kind:'test',    vig:false,unit:'',   test:true, muscles:[]},
   {id:'sx_squat',lbl:'Bodyweight Squats',   sub:'Feed-the-dog reps',        kind:'strength',vig:false,unit:'reps',muscles:['quads','glutes','hamstrings']},
   {id:'sx_push', lbl:'Pushups',             sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:['chest','shoulders','triceps']},
   {id:'sx_pull', lbl:'Pull-Ups',            sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:['back','biceps']},
@@ -2061,12 +2062,13 @@ function renderWeek(){var st=weekStats(),wd=getWeekDates();var rng=MONTHS_S[wd[0
    Per-day data lives in the `state` blob: state.snkLog = [{ex,amt,ts,det?}]. */
 function snkVigToday(){var l=state.snkLog||[],n=0;for(var i=0;i<l.length;i++){var e=snackExById(l[i].ex);if(e&&e.vig)n++;}return n;}
 function snkVigWeek(){var n=0;for(var d=0;d<7;d++){var l=loadStateForDow(d).snkLog||[];for(var i=0;i<l.length;i++){var e=snackExById(l[i].ex);if(e&&e.vig)n++;}}return n;}
-function snkTag(e){return e.vig?'<span class="snk-tag vig">VO₂MAX</span>':(e.workout?'<span class="snk-tag lift">LIFT</span>':(e.light?'<span class="snk-tag">WALK</span>':(e.kind==='cardio'?'<span class="snk-tag">CARDIO</span>':'<span class="snk-tag str">STR</span>')));}
+function snkTag(e){if(e.test)return '<span class="snk-tag str">TEST</span>';return e.vig?'<span class="snk-tag vig">VO₂MAX</span>':(e.workout?'<span class="snk-tag lift">LIFT</span>':(e.light?'<span class="snk-tag">WALK</span>':(e.kind==='cardio'?'<span class="snk-tag">CARDIO</span>':'<span class="snk-tag str">STR</span>')));}
 /* one-tap log for a walk (no sheet — it's a habit you already do) */
 function snkQuickLog(ex,meal){if(!state.snkLog)state.snkLog=[];var e={ex:ex,amt:0,meal:meal||'',ts:Date.now()};if(ex==='sx_lift'){try{e.wtag=S[viewDow].tag;}catch(_){}}state.snkLog.push(e);save();renderSnacks();}
 /* logging sheet */
 var snkActiveEx='',snkActiveMeal='';
-function snkOpenAmt(ex,meal){var e=snackExById(ex);if(!e)return;if(e.light||e.workout)return snkQuickLog(ex,meal);if(e.unit==='min')return snkOpenBurst(ex,meal);sheetMode='snkAmt';snkActiveEx=ex;snkActiveMeal=meal||'';
+function snkOpenAmt(ex,meal){var e=snackExById(ex);if(!e)return;if(e.test){snkQuickLog(ex,meal);return setView('test');}   // counts as a snack, then opens the Test tab to run the session
+  if(e.light||e.workout)return snkQuickLog(ex,meal);if(e.unit==='min')return snkOpenBurst(ex,meal);sheetMode='snkAmt';snkActiveEx=ex;snkActiveMeal=meal||'';
   document.getElementById('shtTitle').textContent=e.lbl;
   document.getElementById('shtSub').textContent='Tap the amount';
   var nums=SNK_REPS,h='<div class="num-grid">';
