@@ -1875,6 +1875,7 @@ sandbox.closeSheet&&sandbox.closeSheet();
   store.clear();_snap.forEach(function(v,k){store.set(k,v);});
 })();
 
+ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: "Go get it." sits on its own line');
 // ===== Day v2: the floor ring (weekday vs weekend, mantra, calorie check) =====
 (function(){
   var _snap=new Map(store);store.clear();

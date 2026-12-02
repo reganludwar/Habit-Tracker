@@ -1762,7 +1762,7 @@ function fatLossHTML(vd){
    (the non-negotiables that define a won day; adapts weekday vs weekend), then bonus extras.
    Completion is soft-green everywhere — never crossed out. The data (Fat-Loss card, Health) lives
    on the Goals tab. */
-var MANTRA='Health is everything. Discipline equals freedom. Go get it.';
+var MANTRA='Health is everything. Discipline equals freedom.\nGo get it.';   // \n renders as a line break so the last line stands alone
 var CAL_TARGET=2200;
 /* Per-day lock: freezes the Day-page pills so a finished day can't be changed by an accidental tap.
    Stored per day in state.locked; unlock to edit again. */
@@ -1788,7 +1788,7 @@ function floorProgress(vd){var dow=vd.getDay(),wknd=(dow===0||dow===6);
 /* Compact hero: a small floor ring beside a slim mantra bar, one row, so the day fits on one screen. */
 function dayHeroHTML(vd){var p=floorProgress(vd),on=!!state.mantra,R=42,C=Math.round(2*Math.PI*R),dash=Math.round(C*p.pct/100);
   var center=p.complete?'<div class="hr-check">&#10003;</div>':'<div class="hr-num">'+p.done+'<span>/'+p.total+'</span></div>';
-  return '<div class="dsec day-hero"><div class="hero-ring'+(p.complete?' done':'')+'"><svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle class="ring-track" cx="52" cy="52" r="'+R+'"/><circle class="ring-arc" cx="52" cy="52" r="'+R+'" stroke-dasharray="'+dash+' '+C+'" transform="rotate(-90 52 52)"/></svg><div class="ring-center">'+center+'</div></div><div class="mantra'+(on?' done':'')+'" onclick="dayCheck(\'mantra\')"><div class="mantra-q">“'+MANTRA+'”</div><div class="mantra-chk">'+(on?'&#10003; said it':(p.complete?'Day complete':'tap when you\'ve said it'))+'</div></div></div>';}
+  return '<div class="dsec day-hero"><div class="hero-ring'+(p.complete?' done':'')+'"><svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle class="ring-track" cx="52" cy="52" r="'+R+'"/><circle class="ring-arc" cx="52" cy="52" r="'+R+'" stroke-dasharray="'+dash+' '+C+'" transform="rotate(-90 52 52)"/></svg><div class="ring-center">'+center+'</div></div><div class="mantra'+(on?' done':'')+'" onclick="dayCheck(\'mantra\')"><div class="mantra-q">“'+MANTRA.replace(/\n/g,'<br>')+'”</div><div class="mantra-chk">'+(on?'&#10003; said it':(p.complete?'Day complete':'tap when you\'ve said it'))+'</div></div></div>';}
 function floorBtn(label,done,onclick,sub){return '<div class="gcell'+(done?' done-green':'')+'" onclick="'+onclick+'"><div class="gcell-main">'+label+'</div>'+(sub?'<div class="gcell-sub">'+sub+'</div>':'')+'</div>';}
 /* Workout floor unit as a soft-green pill (no checkbox). Day-aware: on a lift day the LIFT is the
    requirement (cardio is bonus, tracked separately below), so the pill greens only from state.lift
