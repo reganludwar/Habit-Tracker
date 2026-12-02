@@ -2082,6 +2082,28 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(sandbox.state.snkLog.length===nBefore+1&&tEnt.ex==='sx_test'&&tEnt.amt===0,'Fitness Test one-taps in as a snack entry (no amount sheet)');
   ok(sandbox.viewMode==='test','Fitness Test then opens the Test tab');
   ok(sandbox.minSnacked({snkLog:[tEnt]}),'Fitness Test counts as the minimum-day snack');
+  // goblet squats + bench press: weighted lifts, so the amount grid starts at 5 (not 10)
+  var gb=sandbox.snackExById('sx_goblet'),bp=sandbox.snackExById('sx_bench');
+  ok(gb&&bp&&gb.kind==='strength'&&bp.kind==='strength'&&gb.unit==='reps'&&bp.unit==='reps','Goblet Squats and Bench Press are in the snack catalog as rep snacks');
+  sandbox.snkOpenAmt('sx_bench','');var _bg=sandbox.document.getElementById('shtBody').innerHTML;
+  ok(/snkLogAmt\(5\)/.test(_bg)&&/snkLogAmt\(8\)/.test(_bg)&&!/snkLogAmt\(50\)/.test(_bg),'Bench Press offers a lifter-sized rep grid (5-20)');
+  sandbox.snkLogAmt(8);var _be=sandbox.state.snkLog[sandbox.state.snkLog.length-1];
+  ok(_be.ex==='sx_bench'&&_be.amt===8,'Bench Press logs the chosen reps');
+  sandbox.snkOpenAmt('sx_squat','');ok(/snkLogAmt\(50\)/.test(sandbox.document.getElementById('shtBody').innerHTML),'exercises without their own list keep the standard rep grid');
+  // weights on the weighted snacks (goblet squats, bench press); pull-ups get a small-rep grid
+  store.clear();sandbox.viewDow=4;sandbox.loadState();
+  sandbox.snkOpenAmt('sx_bench','');var _w1=sandbox.document.getElementById('shtBody').innerHTML;
+  ok(/snkWtStep\(5\)/.test(_w1)&&/id="snkWtVal">20</.test(_w1),'Bench Press sheet has a weight stepper starting at the seed weight (20)');
+  sandbox.snkWtStep(5);sandbox.snkWtStep(5);sandbox.snkLogAmt(8);
+  var _we=sandbox.state.snkLog[sandbox.state.snkLog.length-1];
+  ok(_we.ex==='sx_bench'&&_we.amt===8&&_we.wt===30,'a weighted snack logs reps and the chosen weight (30 lb)');
+  sandbox.snkOpenAmt('sx_bench','');ok(/id="snkWtVal">30</.test(sandbox.document.getElementById('shtBody').innerHTML),'the next set starts at the last weight used');sandbox.closeSheet();
+  ok(/8 reps @ 30 lb/.test(sandbox.snkDoneRow(_we)),'the logged row shows reps @ weight');
+  sandbox.snkWtStep(-500);ok(sandbox.snkWt===5,'the weight never drops below 5 lb');
+  sandbox.snkOpenAmt('sx_squat','');ok(!/snkWtStep/.test(sandbox.document.getElementById('shtBody').innerHTML),'bodyweight snacks have no weight stepper');
+  sandbox.snkLogAmt(25);ok(sandbox.state.snkLog[sandbox.state.snkLog.length-1].wt===undefined,'bodyweight snacks store no weight');
+  sandbox.snkOpenAmt('sx_pull','');var _pg=sandbox.document.getElementById('shtBody').innerHTML;ok(/snkLogAmt\(1\)/.test(_pg)&&/snkLogAmt\(2\)/.test(_pg)&&!/snkLogAmt\(50\)/.test(_pg),'Pull-Ups can log small sets (1, 2, 3...)');sandbox.closeSheet();
+  sandbox.closeSheet();
   sandbox.setView('snacks');ok(/Fitness Test/.test(sandbox.document.getElementById('root').innerHTML),'Fitness Test is listed in the Log a Snack menu');
   ok(!/snk-tag|CARDIO<|STR<|LIFT<|TEST<|VO₂MAX<\/span>/.test(sandbox.document.getElementById('root').innerHTML.split('Log a Snack')[1]||''),'the Log a Snack menu shows names only, no category tags');
 

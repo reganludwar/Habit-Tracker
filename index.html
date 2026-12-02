@@ -309,6 +309,11 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .snk-done-amt{font-size:0.8125rem;color:var(--accent);font-weight:700}
 .snk-done-tm{font-size:0.6875rem;color:var(--muted)}
 .snk-undo{font-size:0.6875rem;color:var(--muted);margin-left:auto;cursor:pointer;text-decoration:underline}
+.snk-wt{padding:14px 16px 0;text-align:center}
+.snk-wt-lbl{font-size:0.6875rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.snk-wt-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}
+.snk-wt-row .num-btn{width:56px}
+.snk-wt-val{font-size:1.75rem;font-weight:800;min-width:64px;font-variant-numeric:tabular-nums}
 .snk-unit-note{text-align:center;font-size:0.6875rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding:0 0 14px}
 .snk-day{cursor:pointer;padding:14px 16px}
 .snk-day-row{display:flex;align-items:baseline;gap:8px}
@@ -1319,8 +1324,10 @@ var SNACK_EX=[
   {id:'sx_lift', lbl:'Workout',             sub:'Your lift session',        kind:'workout', vig:false,unit:'',   workout:true, muscles:[]},
   {id:'sx_test',lbl:'Fitness Test',        sub:'Weekly test session',      kind:'test',    vig:false,unit:'',   test:true, muscles:[]},
   {id:'sx_squat',lbl:'Bodyweight Squats',   sub:'Feed-the-dog reps',        kind:'strength',vig:false,unit:'reps',muscles:['quads','glutes','hamstrings']},
+  {id:'sx_goblet',lbl:'Goblet Squats',    sub:'Hold one PowerBlock at the chest', kind:'strength',vig:false,unit:'reps',reps:[5,8,10,12,15,20],weighted:true,wt0:20,wtNote:'one dumbbell',muscles:['quads','glutes','hamstrings']},
   {id:'sx_push', lbl:'Pushups',             sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:['chest','shoulders','triceps']},
-  {id:'sx_pull', lbl:'Pull-Ups',            sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:['back','biceps']},
+  {id:'sx_bench',lbl:'Bench Press',      sub:'Dumbbell bench',                   kind:'strength',vig:false,unit:'reps',reps:[5,8,10,12,15,20],weighted:true,wt0:20,wtNote:'per dumbbell',muscles:['chest','shoulders','triceps']},
+  {id:'sx_pull', lbl:'Pull-Ups',            sub:'',                         kind:'strength',vig:false,unit:'reps',reps:[1,2,3,4,5,6,8,10],muscles:['back','biceps']},
   {id:'sx_calf', lbl:'Calf Raises',         sub:'',                         kind:'strength',vig:false,unit:'reps',muscles:[]}
 ];
 function snackExById(id){for(var i=0;i<SNACK_EX.length;i++)if(SNACK_EX[i].id===id)return SNACK_EX[i];return null;}
@@ -2061,18 +2068,24 @@ function snkVigWeek(){var n=0;for(var d=0;d<7;d++){var l=loadStateForDow(d).snkL
 /* one-tap log for a walk (no sheet — it's a habit you already do) */
 function snkQuickLog(ex,meal){if(!state.snkLog)state.snkLog=[];var e={ex:ex,amt:0,meal:meal||'',ts:Date.now()};if(ex==='sx_lift'){try{e.wtag=S[viewDow].tag;}catch(_){}}state.snkLog.push(e);save();renderSnacks();}
 /* logging sheet */
-var snkActiveEx='',snkActiveMeal='';
+var snkActiveEx='',snkActiveMeal='',snkWt=20;
+/* Weighted snacks remember the last weight you used for that exercise (looks back up to 90 days from the day on screen). */
+function snkLastWt(ex){try{var t=getDateForDow(viewDow);t.setHours(0,0,0,0);for(var i=0;i<=90;i++){var dt=new Date(t);dt.setDate(t.getDate()-i);var l=(loadStateForDate(dt)||{}).snkLog||[];for(var j=l.length-1;j>=0;j--)if(l[j].ex===ex&&typeof l[j].wt==='number'&&l[j].wt>0)return l[j].wt;}}catch(e){}return 0;}
+function snkWtStep(d){snkWt=Math.max(5,Math.min(200,snkWt+d));var el=document.getElementById('snkWtVal');if(el)el.textContent=snkWt;}
 function snkOpenAmt(ex,meal){var e=snackExById(ex);if(!e)return;if(e.test){snkQuickLog(ex,meal);return setView('test');}   // counts as a snack, then opens the Test tab to run the session
   if(e.light||e.workout)return snkQuickLog(ex,meal);if(e.unit==='min')return snkOpenBurst(ex,meal);sheetMode='snkAmt';snkActiveEx=ex;snkActiveMeal=meal||'';
   document.getElementById('shtTitle').textContent=e.lbl;
   document.getElementById('shtSub').textContent='Tap the amount';
-  var nums=SNK_REPS,h='<div class="num-grid">';
+  var nums=e.reps||SNK_REPS,h='';
+  if(e.weighted){snkWt=snkLastWt(ex)||e.wt0||20;h+='<div class="snk-wt"><div class="snk-wt-lbl">Weight (lb)'+(e.wtNote?' &middot; '+e.wtNote:'')+'</div><div class="snk-wt-row"><div class="num-btn" onclick="snkWtStep(-5)">&minus;</div><div class="snk-wt-val" id="snkWtVal">'+snkWt+'</div><div class="num-btn" onclick="snkWtStep(5)">+</div></div></div>';}
+  h+='<div class="num-grid">';
   for(var i=0;i<nums.length;i++)h+='<div class="num-btn" onclick="snkLogAmt('+nums[i]+')">'+nums[i]+'</div>';
   h+='</div><div class="snk-unit-note">reps</div>';
   document.getElementById('shtBody').innerHTML=h;
   document.getElementById('overlay').classList.add('show');document.getElementById('sheet').classList.add('show');}
 function snkLogAmt(n){var e=snackExById(snkActiveEx);if(!e){closeSheet();return;}if(!state.snkLog)state.snkLog=[];
-  state.snkLog.push({ex:snkActiveEx,amt:n,meal:snkActiveMeal,ts:Date.now()});save();closeSheet();renderSnacks();}
+  var ent={ex:snkActiveEx,amt:n,meal:snkActiveMeal,ts:Date.now()};if(e.weighted)ent.wt=snkWt;
+  state.snkLog.push(ent);save();closeSheet();renderSnacks();}
 /* remove one specific logged movement (a meal can now hold several) */
 function snkUndoEntry(ts){if(!state.snkLog)return;for(var i=state.snkLog.length-1;i>=0;i--)if(state.snkLog[i].ts===ts){state.snkLog.splice(i,1);break;}save();renderSnacks();}
 /* ── Burst logger: cardio snacks capture what you actually did so the app can learn ──
@@ -2138,7 +2151,7 @@ function snkHardGoal(entry){var d=entry&&entry.det;if(!d||typeof d.hard!=='numbe
 function snackWeekAgg(){var vig=0,total=0,hardMin=0,byEx={},perDay=[];for(var d=0;d<7;d++){var l=loadStateForDow(d).snkLog||[],dv=0;for(var i=0;i<l.length;i++){total++;var e=snackExById(l[i].ex);if(e&&e.vig){vig++;dv++;}var dt=l[i].det;if(dt&&typeof dt.hard==='number')hardMin+=dt.hard;byEx[l[i].ex]=(byEx[l[i].ex]||0)+1;}perDay.push({dow:d,vig:dv,n:l.length});}return {vig:vig,total:total,hardMin:Math.round(hardMin*10)/10,byEx:byEx,perDay:perDay};}
 function snkDoneRow(entry){var de=snackExById(entry.ex),tm=new Date(entry.ts),tf=tm.getHours()+':'+(tm.getMinutes()<10?'0':'')+tm.getMinutes();
   var detL=snkEntryDetLine(entry)||((entry.ex==='sx_lift'&&entry.wtag)?entry.wtag:''),insL=snkBurstInsight(entry),hg=snkHardGoal(entry);
-  var amt='';if(entry.amt>0)amt=entry.amt+' '+((de&&de.unit==='min')?'min':'reps');
+  var amt='';if(entry.amt>0)amt=entry.amt+' '+((de&&de.unit==='min')?'min':'reps')+(entry.wt>0?' @ '+entry.wt+' lb':'');
   var h='<div class="snk-meal-done"><span class="snk-check">&#10003;</span><span class="snk-done-ex">'+(de?de.lbl:entry.ex)+'</span>'+(amt?'<span class="snk-done-amt">'+amt+'</span>':'')+'<span class="snk-done-tm">'+tf+'</span><span class="snk-undo" onclick="snkUndoEntry('+entry.ts+')">undo</span>'+(detL?'<div class="snk-done-det">'+esc(detL)+'</div>':'')+'</div>';
   return h+(hg?'<div class="snk-goal '+hg.met+'">'+esc(hg.txt)+'</div>':'')+(insL?'<div class="snk-insight">'+esc(insL)+'</div>':'');}
 function renderSnacks(){var it=(weekOffset===0&&viewDow===todayDow),vd=getDateForDow(viewDow);
