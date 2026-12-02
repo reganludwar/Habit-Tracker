@@ -289,10 +289,6 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .snk-dot{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:var(--muted)}
 .snk-dot.on{background:var(--green);border-color:var(--green);color:#fff}
 .snk-sub{font-size:0.75rem;color:var(--muted);line-height:1.5;padding:6px 16px 14px}
-.snk-tag{font-size:0.5625rem;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:4px;border:1px solid var(--border);color:var(--muted);margin-left:7px;vertical-align:middle;white-space:nowrap}
-.snk-tag.vig{color:var(--green);border-color:var(--green)}
-.snk-tag.str{color:var(--accent);border-color:var(--accent)}
-.snk-tag.lift{color:var(--blue);border-color:var(--blue)}
 .snk-meal{padding:14px 16px;border-bottom:1px solid var(--border)}
 .snk-meal:last-child{border-bottom:none}
 .snk-meal-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
@@ -2062,7 +2058,6 @@ function renderWeek(){var st=weekStats(),wd=getWeekDates();var rng=MONTHS_S[wd[0
    Per-day data lives in the `state` blob: state.snkLog = [{ex,amt,ts,det?}]. */
 function snkVigToday(){var l=state.snkLog||[],n=0;for(var i=0;i<l.length;i++){var e=snackExById(l[i].ex);if(e&&e.vig)n++;}return n;}
 function snkVigWeek(){var n=0;for(var d=0;d<7;d++){var l=loadStateForDow(d).snkLog||[];for(var i=0;i<l.length;i++){var e=snackExById(l[i].ex);if(e&&e.vig)n++;}}return n;}
-function snkTag(e){if(e.test)return '<span class="snk-tag str">TEST</span>';return e.vig?'<span class="snk-tag vig">VO₂MAX</span>':(e.workout?'<span class="snk-tag lift">LIFT</span>':(e.light?'<span class="snk-tag">WALK</span>':(e.kind==='cardio'?'<span class="snk-tag">CARDIO</span>':'<span class="snk-tag str">STR</span>')));}
 /* one-tap log for a walk (no sheet — it's a habit you already do) */
 function snkQuickLog(ex,meal){if(!state.snkLog)state.snkLog=[];var e={ex:ex,amt:0,meal:meal||'',ts:Date.now()};if(ex==='sx_lift'){try{e.wtag=S[viewDow].tag;}catch(_){}}state.snkLog.push(e);save();renderSnacks();}
 /* logging sheet */
@@ -2156,7 +2151,7 @@ function renderSnacks(){var it=(weekOffset===0&&viewDow===todayDow),vd=getDateFo
   if(log.length){for(var i=0;i<log.length;i++)h+=snkDoneRow(log[i]);}else h+='<div class="snk-empty">No snacks logged yet — tap one below to log it.</div>';
   h+='</div></div>';
   h+='<div class="sec"><div class="sec-lbl">Log a Snack</div><div class="sec-card">';
-  for(var c=0;c<SNACK_EX.length;c++){var ce=SNACK_EX[c];h+='<div class="snack-row" onclick="snkOpenAmt(\''+ce.id+'\',\'\')"><span class="snack-name">'+ce.lbl+snkTag(ce)+'</span><span class="snack-chev">&#9654;</span></div>';}
+  for(var c=0;c<SNACK_EX.length;c++){var ce=SNACK_EX[c];h+='<div class="snack-row" onclick="snkOpenAmt(\''+ce.id+'\',\'\')"><span class="snack-name">'+ce.lbl+'</span><span class="snack-chev">&#9654;</span></div>';}
   h+='</div></div>';
   document.getElementById('root').innerHTML=h;}
 function snkDayCardHTML(){var n=(state.snkLog||[]).length,vigWk=snkVigWeek();
