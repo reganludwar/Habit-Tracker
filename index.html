@@ -2558,7 +2558,8 @@ var TEST_CATALOG=[
   {id:'t_rhr',name:'Resting HR',type:'number',unit:'bpm',cue:'Morning, in bed, before standing. Count pulse 60s.'},
   {id:'t_pf',name:'Pigeon Fold',type:'number',unit:'cm',decimal:true,cue:'Forehead to floor distance.'}
 ];
-var TEST_DEFAULTS={weekly:['t_pl','t_pu','t_ws','t_pk','t_dh'],monthly:['t_pl','t_pu','t_ws','t_pk','t_dh','t_mt','t_fc','t_wc','t_ff']};
+/* One test list. It is stored under the old 'weekly' key so existing saved lists carry over; the old Monthly list is no longer used. */
+var TEST_DEFAULTS={weekly:['t_pl','t_pu','t_ws','t_pk','t_dh']};
 function loadCustomTests(){try{return JSON.parse(localStorage.getItem('custom_tests'))||[];}catch(e){return [];}}
 function saveCustomTests(a){try{localStorage.setItem('custom_tests',JSON.stringify(a));}catch(e){}}
 function getTestById(id){for(var i=0;i<TEST_CATALOG.length;i++)if(TEST_CATALOG[i].id===id)return TEST_CATALOG[i];var cs=loadCustomTests();for(var j=0;j<cs.length;j++)if(cs[j].id===id)return cs[j];return null;}
@@ -2581,11 +2582,10 @@ var tsMode='weekly',tsEditing=false,tsCurrentTestId='',tsCurrentVal='',tsCurrent
 function tsToggleEdit(){tsEditing=!tsEditing;renderTest();}
 var tsSwElapsed=0,tsSwLeadIn=0,tsSwRunning=false,tsSwInterval=null,tsSwLastBtnState='';
 var tsSessionList=[],tsSessionIdx=0,tsInSession=false,tsSessionLogged=0;
-function tsSwitch(m){tsMode=m;renderTest();}
 function resetTestInputState(){tsCurrentVal='';tsCurrentLoad=null;tsLoadTimeStep='load';tsSwElapsed=0;tsSwLeadIn=0;tsSwRunning=false;tsSwLastBtnState='';if(tsSwInterval){clearInterval(tsSwInterval);tsSwInterval=null;}}
 function renderTest(){
   var active=loadTestActive(tsMode);
-  var h='<div class="st-set-toggle"><div class="st-tog'+(tsMode==='weekly'?' active':'')+'" onclick="tsSwitch(\'weekly\')">Weekly</div><div class="st-tog'+(tsMode==='monthly'?' active':'')+'" onclick="tsSwitch(\'monthly\')">Monthly</div></div>';
+  var h='';
   var r5k=lastResult('t_5k');
   h+='<div class="ts-5k-card" onclick="openTestInput(\'t_5k\')"><div style="flex:1"><div style="font-size:0.8125rem;font-weight:600">Log 5K Result</div><div style="font-size:0.6875rem;color:var(--muted);margin-top:3px">'+(r5k?'Last: '+fmtMMSSVal(r5k.value)+' on '+fmtTestDate(r5k.date):'No entries yet')+'</div></div><span style="color:var(--accent);font-size:0.8125rem;letter-spacing:.08em;font-weight:600">LOG</span></div>';
   if(tsEditing)h+='<div class="ts-edit-hint">Tap &#215; to remove a test &middot; <span onclick="resetTestActive()">Reset to defaults</span></div>';
@@ -2598,7 +2598,7 @@ function renderTest(){
   }
   if(active.length===0)h+='<div style="padding:24px;text-align:center;color:var(--muted);font-size:0.8125rem">No active tests. Tap + to add.</div>';
   h+='</div>';
-  h+='<div class="st-actions"><button class="st-start" onclick="startTestSession()">Start '+(tsMode==='weekly'?'Weekly':'Monthly')+' Session</button><div class="st-icon-btn" onclick="openTestCatalog()" style="font-size:1.375rem;font-weight:300">+</div><div class="st-icon-btn'+(tsEditing?' on':'')+'" onclick="tsToggleEdit()" style="font-size:1.125rem">'+(tsEditing?'&#10003;':'&#9998;')+'</div><div class="st-icon-btn" onclick="setView(\'day\')">&#215;</div></div>';
+  h+='<div class="st-actions"><button class="st-start" onclick="startTestSession()">Start Test Session</button><div class="st-icon-btn" onclick="openTestCatalog()" style="font-size:1.375rem;font-weight:300">+</div><div class="st-icon-btn'+(tsEditing?' on':'')+'" onclick="tsToggleEdit()" style="font-size:1.125rem">'+(tsEditing?'&#10003;':'&#9998;')+'</div><div class="st-icon-btn" onclick="setView(\'day\')">&#215;</div></div>';
   document.getElementById('root').innerHTML=h;
 }
 function openTestCatalog(){sheetMode='';
@@ -2613,7 +2613,7 @@ function openTestCatalog(){sheetMode='';
   document.getElementById('shtBody').innerHTML=h;
   document.getElementById('overlay').classList.add('show');document.getElementById('sheet').classList.add('show');
 }
-function deleteCustomTest(id){if(!id||id.indexOf('ct_')!==0)return;['weekly','monthly'].forEach(function(m){var list=loadTestActive(m),idx=list.indexOf(id);if(idx!==-1){list.splice(idx,1);saveTestActive(m,list);}});saveCustomTests(loadCustomTests().filter(function(c){return c.id!==id;}));openTestCatalog();}
+function deleteCustomTest(id){if(!id||id.indexOf('ct_')!==0)return;var list=loadTestActive('weekly'),idx=list.indexOf(id);if(idx!==-1){list.splice(idx,1);saveTestActive('weekly',list);}saveCustomTests(loadCustomTests().filter(function(c){return c.id!==id;}));openTestCatalog();}
 function addTestToActiveAndClose(id){addTestToActive(id);closeSheet();renderTest();}
 var TEST_TYPES=[{k:'reps',lbl:'Reps',unit:'reps',hint:'A rep count entered on a number pad.'},{k:'time',lbl:'Hold time',unit:'sec',hint:'A stopwatch hold, logged as mm:ss.'},{k:'number',lbl:'Measurement',unit:'',hint:'Any number with a unit you choose (in, cm, lbs…).'}];
 var newTestType='reps',newTestUnit='';
