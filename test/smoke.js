@@ -2495,7 +2495,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     ok(sandbox.isBackupKey('wl_goal')===true&&sandbox.isBackupKey('wl_mode')===true,'wl_goal and wl_mode are included in the backup sweep');
     // pushup goal: 50 by May 4 2027, measured by the Max Pushups test
     // pull-up goal (10) and wall sit goal (3:00)
-    var PL=sandbox.SKILL_GOALS[1],WS=sandbox.SKILL_GOALS[3];sandbox.localStorage.removeItem('pl_start');sandbox.localStorage.removeItem('ws_start');
+    var PL=sandbox.SKILL_GOALS.filter(function(g){return g.id==='pl';})[0],WS=sandbox.SKILL_GOALS.filter(function(g){return g.id==='ws';})[0];sandbox.localStorage.removeItem('pl_start');sandbox.localStorage.removeItem('ws_start');
     sandbox.logTestResult('t_pl',2);sandbox.logTestResult('t_ws',60);
     var pl=sandbox.skStats(PL),ws=sandbox.skStats(WS);
     ok(pl&&pl.target===10&&pl.remaining===8&&/of 10 pull-ups/.test(sandbox.skGoalHTML(PL)),'pull-up goal: 2 of 10, 8 to go');
@@ -2503,13 +2503,26 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     ok(/Goal: 10 by May 4/.test(sandbox.skTestLineHTML('t_pl'))&&/Goal: 3:00 by May 4/.test(sandbox.skTestLineHTML('t_ws')),'Pull-Ups and Wall Sit test rows show their goals');
     ok(sandbox.isBackupKey('pl_start')&&sandbox.isBackupKey('ws_start'),'pl_start and ws_start are backed up');
     sandbox.localStorage.removeItem('pl_start');sandbox.localStorage.removeItem('ws_start');
+    // plank goal (2:00): new Plank test, in the default lists, added once to saved custom lists
+    var PK=sandbox.SKILL_GOALS.filter(function(g){return g.id==='pk';})[0];sandbox.localStorage.removeItem('pk_start');
+    ok(PK&&PK.target===120&&!!sandbox.getTestById('t_pk'),'Plank test exists and the plank goal is 2:00');
+    ok(sandbox.TEST_DEFAULTS.weekly.indexOf('t_pk')>=0&&sandbox.TEST_DEFAULTS.monthly.indexOf('t_pk')>=0,'Plank is in the default weekly and monthly lists');
+    sandbox.localStorage.setItem('test_active_weekly',JSON.stringify(['t_pl']));sandbox.localStorage.removeItem('pk_mig_weekly');
+    ok(sandbox.loadTestActive('weekly').indexOf('t_pk')>=0,'a saved custom list gets Plank added once');
+    sandbox.removeTestFromActive&&(sandbox.tsMode='weekly',sandbox.removeTestFromActive('t_pk'));
+    ok(sandbox.loadTestActive('weekly').indexOf('t_pk')<0,'removing Plank afterwards sticks');
+    sandbox.localStorage.removeItem('test_active_weekly');sandbox.localStorage.removeItem('pk_mig_weekly');
+    sandbox.logTestResult('t_pk',45);var pk=sandbox.skStats(PK);
+    ok(pk&&pk.remaining===75&&/0:45/.test(sandbox.skGoalHTML(PK))&&/Goal: 2:00 by May 4/.test(sandbox.skTestLineHTML('t_pk')),'plank goal: 0:45 of 2:00 and the test row shows it');
+    ok(sandbox.isBackupKey('pk_start')===true,'pk_start is backed up');
+    sandbox.localStorage.removeItem('pk_start');
     // test rows show the matching goal; tests with no goal show none
     sandbox.logTestResult('t_pu',20);
     ok(/Goal: 50 by May 4/.test(sandbox.skTestLineHTML('t_pu'))&&/30 to go/.test(sandbox.skTestLineHTML('t_pu')),'Max Pushups test row shows the goal and reps to go');
     ok(sandbox.skTestLineHTML('t_rhr')==='','a test with no goal shows no goal line');
     sandbox.tsMode='weekly';sandbox.renderTest();ok(/Goal: 50 by May 4/.test(sandbox.document.getElementById('root').innerHTML),'Test tab renders the goal line under Max Pushups');
     // dead hang goal: 2:00 by May 4 2027, measured by the Dead Hang test
-    var DH=sandbox.SKILL_GOALS[2];sandbox.localStorage.removeItem('dh_start');
+    var DH=sandbox.SKILL_GOALS.filter(function(g){return g.id==='dh';})[0];sandbox.localStorage.removeItem('dh_start');
     ok(sandbox.skStats(DH)===null&&/Dead Hang test/.test(sandbox.skGoalHTML(DH)),'dead hang card prompts for a baseline when no test is logged');
     sandbox.logTestResult('t_dh',45);
     var dh=sandbox.skStats(DH);ok(dh&&dh.cur===45&&dh.target===120&&dh.remaining===75&&dh.status==='ontrack','dead hang stats: 45 sec now, 75 to go, on track at the start');

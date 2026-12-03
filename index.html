@@ -1922,6 +1922,7 @@ function wlSetupHTML(){
 var SKILL_GOALS=[
   {id:'pu',test:'t_pu',title:'Pushup Goal',name:'Max Pushups',target:50,ms:new Date(2027,4,4).getTime(),time:false,unit:'pushups',what:'unbroken pushups'},
   {id:'pl',test:'t_pl',title:'Pull-Up Goal',name:'Pull-Ups',target:10,ms:new Date(2027,4,4).getTime(),time:false,unit:'pull-ups',what:'strict pull-ups'},
+  {id:'pk',test:'t_pk',title:'Plank Goal',name:'Plank',target:120,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'plank'},
   {id:'dh',test:'t_dh',title:'Dead Hang Goal',name:'Dead Hang',target:120,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'dead hang'},
   {id:'ws',test:'t_ws',title:'Wall Sit Goal',name:'Wall Sit',target:180,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'wall sit'}];
 function skFmt(g,v){return g.time?fmtTime(Math.round(v)):String(Math.round(v*10)/10);}
@@ -2304,7 +2305,7 @@ var _daySwX=0,_daySwY=0,_daySwT=0,_daySwOn=false;
 document.addEventListener('touchstart',function(e){_daySwOn=false;if(viewMode!=='day'||sheetMode||!e.touches||e.touches.length!==1)return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
 document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(viewMode!=='day'||sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);if(d)navDay(d);},{passive:true});
 /* ── DATA BACKUP ──────────────────────────────────────── */
-function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='pl_start'||k==='ws_start'||k==='wl_mode'||k.indexOf('test_active_')===0);}
+function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='pl_start'||k==='ws_start'||k==='pk_start'||k==='wl_mode'||k.indexOf('test_active_')===0);}
 function collectBackup(){var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey(k))data[k]=localStorage.getItem(k);}return{app:'Training',version:1,exported:new Date().toISOString(),data:data};}
 function backupName(){var d=new Date();function p(n){return(n<10?'0':'')+n;}return'training-backup-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json';}
 function fallbackDownload(blob,fname){try{var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);}catch(e){alert('Export failed on this device.');}}
@@ -2546,6 +2547,7 @@ var TEST_CATALOG=[
   {id:'t_pl',name:'Pull-Ups',type:'reps',unit:'reps',cue:'Strict form. Chin over bar. Stop at form break.'},
   {id:'t_pu',name:'Max Pushups',type:'reps',unit:'reps',cue:'Unbroken set. Chest near floor. Stop at form break.'},
   {id:'t_ws',name:'Wall Sit',type:'time',unit:'sec',cue:'Back flat on wall, thighs parallel to floor, hands off legs. Hold until form breaks.'},
+  {id:'t_pk',name:'Plank',type:'time',unit:'sec',cue:'Forearms down, body in one straight line, glutes tight. Hold until form breaks.'},
   {id:'t_dh',name:'Dead Hang',type:'time',unit:'sec',cue:'Full body weight, shoulders engaged. Hold until grip fails.'},
   {id:'t_mt',name:'Mike Tyson Pushups',type:'reps',unit:'reps',cue:'Rocking from downward dog through pushup and back. Unbroken set.'},
   {id:'t_fc',name:'Farmers Carry',type:'load_time',unit:'sec',cue:'Heaviest DB pair. Walk continuously. Stop at grip failure or posture break.'},
@@ -2556,11 +2558,12 @@ var TEST_CATALOG=[
   {id:'t_rhr',name:'Resting HR',type:'number',unit:'bpm',cue:'Morning, in bed, before standing. Count pulse 60s.'},
   {id:'t_pf',name:'Pigeon Fold',type:'number',unit:'cm',decimal:true,cue:'Forehead to floor distance.'}
 ];
-var TEST_DEFAULTS={weekly:['t_pl','t_pu','t_ws','t_dh'],monthly:['t_pl','t_pu','t_ws','t_dh','t_mt','t_fc','t_wc','t_ff']};
+var TEST_DEFAULTS={weekly:['t_pl','t_pu','t_ws','t_pk','t_dh'],monthly:['t_pl','t_pu','t_ws','t_pk','t_dh','t_mt','t_fc','t_wc','t_ff']};
 function loadCustomTests(){try{return JSON.parse(localStorage.getItem('custom_tests'))||[];}catch(e){return [];}}
 function saveCustomTests(a){try{localStorage.setItem('custom_tests',JSON.stringify(a));}catch(e){}}
 function getTestById(id){for(var i=0;i<TEST_CATALOG.length;i++)if(TEST_CATALOG[i].id===id)return TEST_CATALOG[i];var cs=loadCustomTests();for(var j=0;j<cs.length;j++)if(cs[j].id===id)return cs[j];return null;}
-function loadTestActive(mode){try{var s=localStorage.getItem('test_active_'+mode);if(s)return JSON.parse(s);}catch(e){}return TEST_DEFAULTS[mode].slice();}
+/* A saved custom list predates the Plank test: add it once (flag pk_mig_<mode>) so it shows up; removing it later sticks. */
+function loadTestActive(mode){try{var s=localStorage.getItem('test_active_'+mode);if(s){var a=JSON.parse(s);if(a&&!localStorage.getItem('pk_mig_'+mode)){localStorage.setItem('pk_mig_'+mode,'1');if(a.indexOf('t_pk')<0){a.push('t_pk');saveTestActive(mode,a);}}return a;}}catch(e){}return TEST_DEFAULTS[mode].slice();}
 function saveTestActive(mode,list){try{localStorage.setItem('test_active_'+mode,JSON.stringify(list));}catch(e){}}
 function addTestToActive(id){var list=loadTestActive(tsMode);if(list.indexOf(id)===-1)list.push(id);saveTestActive(tsMode,list);}
 function removeTestFromActive(id){var list=loadTestActive(tsMode);var idx=list.indexOf(id);if(idx!==-1)list.splice(idx,1);saveTestActive(tsMode,list);renderTest();}
