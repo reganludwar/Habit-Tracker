@@ -1920,8 +1920,10 @@ function wlSetupHTML(){
    Fixed goals measured by an existing test: 50 unbroken pushups, a 2:00 dead hang, both by May 4 2027.
    The starting point (first result seen) is remembered in <id>_start so the glide path stays put. */
 var SKILL_GOALS=[
-  {id:'pu',test:'t_pu',title:'Pushup Goal',name:'Max Pushups',target:50,ms:new Date(2027,4,4).getTime(),time:false,noun:'pushups',step:'reps'},
-  {id:'dh',test:'t_dh',title:'Dead Hang Goal',name:'Dead Hang',target:120,ms:new Date(2027,4,4).getTime(),time:true,noun:'hang',step:'sec'}];
+  {id:'pu',test:'t_pu',title:'Pushup Goal',name:'Max Pushups',target:50,ms:new Date(2027,4,4).getTime(),time:false,unit:'pushups',what:'unbroken pushups'},
+  {id:'pl',test:'t_pl',title:'Pull-Up Goal',name:'Pull-Ups',target:10,ms:new Date(2027,4,4).getTime(),time:false,unit:'pull-ups',what:'strict pull-ups'},
+  {id:'dh',test:'t_dh',title:'Dead Hang Goal',name:'Dead Hang',target:120,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'dead hang'},
+  {id:'ws',test:'t_ws',title:'Wall Sit Goal',name:'Wall Sit',target:180,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'wall sit'}];
 function skFmt(g,v){return g.time?fmtTime(Math.round(v)):String(Math.round(v*10)/10);}
 function skStart(g,cur){try{var s=JSON.parse(localStorage.getItem(g.id+'_start'));if(s&&s.ms>0&&s.v>=0)return s;}catch(e){}
   if(!cur)return null;var o={v:cur.value,ms:Date.now()};try{localStorage.setItem(g.id+'_start',JSON.stringify(o));}catch(e){}return o;}
@@ -1932,9 +1934,9 @@ function skStats(g){var cur=lastResult(g.test);if(!cur||!(cur.value>=0))return n
   return {cur:cv,curDate:cur.date,start:st.v,startMs:st.ms,target:g.target,remaining:rem,daysLeft:Math.ceil(left/86400000),weeksLeft:Math.round(weeks*10)/10,
     perWeek:weeks>0?Math.round(rem/weeks*100)/100:rem,expected:expected,status:status,pct:Math.min(100,Math.round(cv/g.target*100))};}
 function skGoalHTML(g){var st=skStats(g),h='<div class="dsec"><div class="sec-lbl">'+g.title+'</div><div class="sec-card wl-card">',btn='<button class="pu-goal-btn" onclick="skLogTest(\''+g.test+'\')">Log '+g.name+'</button></div></div>';
-  if(!st)return h+'<div class="wl-hd"><div class="wl-lost"><b>'+skFmt(g,g.target)+'</b><span class="wl-lost-u">'+(g.time?'dead hang':'unbroken pushups')+' by '+wlFmtShort(g.ms)+'</span></div></div><div class="wl-banner behind">No baseline yet. Do a '+g.name+' test to set your starting point.</div>'+btn;
+  if(!st)return h+'<div class="wl-hd"><div class="wl-lost"><b>'+skFmt(g,g.target)+'</b><span class="wl-lost-u">'+g.what+' by '+wlFmtShort(g.ms)+'</span></div></div><div class="wl-banner behind">No baseline yet. Do a '+g.name+' test to set your starting point.</div>'+btn;
   var pw=g.time?'+'+Math.round(st.perWeek)+' sec/wk':'+'+st.perWeek.toFixed(1)+'/wk';
-  h+='<div class="wl-hd"><div class="wl-lost"><b>'+skFmt(g,st.cur)+'</b><span class="wl-lost-u">of '+skFmt(g,st.target)+(g.time?'':' pushups')+'</span></div><div class="wl-pct">'+st.pct+'%</div></div>';
+  h+='<div class="wl-hd"><div class="wl-lost"><b>'+skFmt(g,st.cur)+'</b><span class="wl-lost-u">of '+skFmt(g,st.target)+(g.unit?' '+g.unit:'')+'</span></div><div class="wl-pct">'+st.pct+'%</div></div>';
   h+='<div class="wl-bar"><div class="wl-bar-fill" style="width:'+st.pct+'%"></div></div>';
   h+='<div class="wl-row"><div class="wl-stat"><div class="wl-stat-l">Need</div><div class="wl-stat-v">'+(st.remaining>0?pw:'—')+'</div></div>';
   h+='<div class="wl-stat"><div class="wl-stat-l">On pace for now</div><div class="wl-stat-v">'+skFmt(g,st.expected)+'</div></div>';
@@ -2302,7 +2304,7 @@ var _daySwX=0,_daySwY=0,_daySwT=0,_daySwOn=false;
 document.addEventListener('touchstart',function(e){_daySwOn=false;if(viewMode!=='day'||sheetMode||!e.touches||e.touches.length!==1)return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
 document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(viewMode!=='day'||sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);if(d)navDay(d);},{passive:true});
 /* ── DATA BACKUP ──────────────────────────────────────── */
-function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='wl_mode'||k.indexOf('test_active_')===0);}
+function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='pl_start'||k==='ws_start'||k==='wl_mode'||k.indexOf('test_active_')===0);}
 function collectBackup(){var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey(k))data[k]=localStorage.getItem(k);}return{app:'Training',version:1,exported:new Date().toISOString(),data:data};}
 function backupName(){var d=new Date();function p(n){return(n<10?'0':'')+n;}return'training-backup-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json';}
 function fallbackDownload(blob,fname){try{var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);}catch(e){alert('Export failed on this device.');}}
