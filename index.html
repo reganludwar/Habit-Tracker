@@ -1529,7 +1529,7 @@ function stTailor(){var key=coachKey();if(!key){stSuggErr='Add your Anthropic AP
   var p=stTailorPayload();
   var sys='You are a mobility coach tailoring a '+(p.mode==='mobility'?'mobility':'stretching')+' routine to the user\'s chronically tight areas. You may ONLY (1) increase the hold/duration of a drill already in the routine, or (2) add a drill from availableToAdd. Never reorder, never remove, never invent a drill. Prefer 2-4 high-value changes that best serve the tight areas. Respond with ONLY a fenced ```json block of the form {"suggestions":[{"action":"setDuration"|"addDrill","drill":"<exact name>","seconds":<integer>,"why":"<short reason>"}]}.';
   var user='Tight areas: '+p.tightAreas.join(', ')+'.\n\nCurrent routine (JSON):\n'+JSON.stringify(p.routine)+'\n\nDrills available to add (JSON):\n'+JSON.stringify(p.availableToAdd)+'\n\nReturn only the JSON block.';
-  var body={model:coachModel(),max_tokens:700,system:sys,messages:[{role:'user',content:user}]};
+  var body=coachBody(sys,user,700);
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,status:res.status,j:j};},function(){return {ok:res.ok,status:res.status,j:null};});})
     .then(function(r){stSuggBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);stSuggErr=coachFriendlyErr(r.status,msg);renderStretch();return;}
@@ -3624,14 +3624,19 @@ function coachPrompt(p,prev){var s='Analyze my training for '+p.rangeLabel+' (to
   s+='\n7. WEIGHT-LOSS GOAL — if weightLoss is present, judge pace against the deadline: compare actualRateLbPerWk with requiredRateLbPerWk, and whether projectedFinish beats targetDate (status says ahead / ontrack / behind). If behind, say concretely what to change (deficit, cardio, pace) to land by targetDate; if the actual rate is faster than required, note whether it is aggressive enough to risk muscle loss given trainingLoad and protein. Tie this to the nutrition and training picture, not as a separate silo.';
   if(prev)s+='\n\nFor reference, here is your previous analysis ('+prev.when+', covering '+prev.rangeLabel+'). Briefly note what has changed since and whether I acted on it — do NOT just repeat it:\n"""\n'+prev.text+'\n"""';
   s+='\n\nMy data as JSON:\n```json\n'+JSON.stringify(p,null,1)+'\n```';return s;}
+/* Request body for every Coach call. Claude 5-family models think by default and thinking tokens count against
+   max_tokens, so a tight cap can leave NO text ("empty response"). Give headroom and ask for modest effort. */
+function coachBody(system,user,mt,effort){var m=coachModel(),b={model:m,max_tokens:mt+4000,system:system,messages:[{role:'user',content:user}]};
+  if(/^claude-(sonnet|opus|haiku|fable|mythos)-5/.test(m))b.output_config={effort:effort||'medium'};return b;}
+function coachEmptyMsg(j){var sr=j&&j.stop_reason;return '(No text came back'+(sr?' — stop reason: '+sr:'')+'. Try again, or pick a different model in API key & model.)';}
 function coachFriendlyErr(status,msg){if(status===401)return 'Your API key was rejected (401). Open settings and paste a valid Anthropic key.';if(status===429)return 'Rate limited or out of credits (429). '+msg;if(status===400)return 'Request rejected (400): '+msg;if(status===0)return 'Could not reach Anthropic. Check your connection.';return 'Error '+status+': '+msg;}
 function coachAnalyze(){if(coachKind==='fatloss')return coachAnalyzeFatLoss();if(coachKind==='plan')return coachAnalyzePlan();var key=coachKey();if(!key){coachRender('setup');return;}if(coachBusy)return;if(coachKind==='mobility')return coachAnalyzeMobility(key);var p=coachPayload();if(p.sessionsLogged===0&&!(p.cardioLogged>0)){coachErr='No workouts or cardio logged in '+p.rangeLabel+'. Log some sets or cardio, or pick a wider range, then try again.';coachRender('error');return;}coachBusy=true;coachResult='';coachErr='';coachFlash='';coachRender('busy');
   var lp=coachLastReport(),prev=lp?{when:coachAgo(lp.ts),rangeLabel:lp.rangeLabel,text:(lp.text||'').slice(0,1100)}:null;
   var mt=coachLen()==='detailed'?2400:(coachLen()==='lean'?900:1600);
-  var body={model:coachModel(),max_tokens:mt,system:coachSystem(),messages:[{role:'user',content:coachPrompt(p,prev)}]};
+  var body=coachBody(coachSystem(),coachPrompt(p,prev),mt);
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,status:res.status,j:j};},function(){return {ok:res.ok,status:res.status,j:null};});})
-    .then(function(r){coachBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);coachErr=coachFriendlyErr(r.status,msg);coachRender('error');return;}var txt='';if(r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;coachResult=txt||'(empty response)';coachAddReport({ts:Date.now(),kind:'workout',rangeKey:coachRange,rangeLabel:coachRangeLabel(),model:coachModel(),modelLabel:coachModelLabel(),len:coachLen(),focus:coachFocus(),text:coachResult});coachRender('result');})
+    .then(function(r){coachBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);coachErr=coachFriendlyErr(r.status,msg);coachRender('error');return;}var txt='';if(r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;coachResult=txt||coachEmptyMsg(r.j);coachAddReport({ts:Date.now(),kind:'workout',rangeKey:coachRange,rangeLabel:coachRangeLabel(),model:coachModel(),modelLabel:coachModelLabel(),len:coachLen(),focus:coachFocus(),text:coachResult});coachRender('result');})
     .catch(function(e){coachBusy=false;coachErr='Network error: '+(e&&e.message?e.message:e)+'. Confirm your connection and that your key allows direct browser access.';coachRender('error');});}
 /* ── Feature B: dedicated Stretch & Mobility report ─────────────────────────
    Same Coach plumbing (key/model/range/length/history), its own payload + prompt that judges
@@ -3657,10 +3662,10 @@ function coachAnalyzeMobility(key){var p=coachMobilityPayload();
   coachBusy=true;coachResult='';coachErr='';coachFlash='';coachRender('busy');
   var lp=coachMobLastReport(),prev=lp?{when:coachAgo(lp.ts),text:(lp.text||'').slice(0,1000)}:null;
   var mt=coachLen()==='detailed'?2200:(coachLen()==='lean'?900:1500);
-  var body={model:coachModel(),max_tokens:mt,system:coachMobilitySystem(),messages:[{role:'user',content:coachMobilityPrompt(p,prev)}]};
+  var body=coachBody(coachMobilitySystem(),coachMobilityPrompt(p,prev),mt);
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,status:res.status,j:j};},function(){return {ok:res.ok,status:res.status,j:null};});})
-    .then(function(r){coachBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);coachErr=coachFriendlyErr(r.status,msg);coachRender('error');return;}var txt='';if(r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;coachResult=txt||'(empty response)';coachAddReport({ts:Date.now(),kind:'mobility',rangeKey:coachRange,rangeLabel:coachRangeLabel(),model:coachModel(),modelLabel:coachModelLabel(),len:coachLen(),focus:'mobility',text:coachResult});coachRender('result');})
+    .then(function(r){coachBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);coachErr=coachFriendlyErr(r.status,msg);coachRender('error');return;}var txt='';if(r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;coachResult=txt||coachEmptyMsg(r.j);coachAddReport({ts:Date.now(),kind:'mobility',rangeKey:coachRange,rangeLabel:coachRangeLabel(),model:coachModel(),modelLabel:coachModelLabel(),len:coachLen(),focus:'mobility',text:coachResult});coachRender('result');})
     .catch(function(e){coachBusy=false;coachErr='Network error: '+(e&&e.message?e.message:e)+'. Confirm your connection and that your key allows direct browser access.';coachRender('error');});}
 /* Approvable template edits: the model may append a ```json {"edits":[…]} block. We strip it from
    the prose, validate each edit against the live template, and render an Approve / Dismiss card per
@@ -3902,7 +3907,7 @@ function coachAnalyzeFatLoss(){if(coachBusy)return;var key=coachKey(),p=coachFat
   coachBusy=true;coachResult='';coachRender('busy');
   var lp=null,all=coachLoadReports();for(var i=0;i<all.length;i++)if(all[i].kind==='fatloss'){lp=all[i];break;}
   var prev=lp?{when:coachAgo(lp.ts),text:(lp.text||'').slice(0,900)}:null,mt=coachLen()==='detailed'?1400:(coachLen()==='lean'?600:1000);
-  var body={model:coachModel(),max_tokens:mt,system:coachFlSystem(),messages:[{role:'user',content:coachFlPrompt(p,prev)}]};
+  var body=coachBody(coachFlSystem(),coachFlPrompt(p,prev),mt);
   function fallback(why){coachBusy=false;coachFlFinish(flStaticReport(p),'local','Local rules (AI unavailable)');coachFlash=why+' Showing local suggestions instead.';coachRender('result');}
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,status:res.status,j:j};},function(){return {ok:res.ok,status:res.status,j:null};});})
@@ -3922,10 +3927,10 @@ function coachPlanPrompt(p,prev){var s='Build my high-level plan (today is '+p.t
 function coachAnalyzePlan(){var key=coachKey();if(!key){coachRender('setup');return;}if(coachBusy)return;var p=coachPlanPayload();coachErr='';coachFlash='';coachBusy=true;coachResult='';coachRender('busy');
   var lp=null,all=coachLoadReports();for(var i=0;i<all.length;i++)if(all[i].kind==='plan'){lp=all[i];break;}
   var prev=lp?{when:coachAgo(lp.ts),text:(lp.text||'').slice(0,1000)}:null,mt=coachLen()==='detailed'?2200:(coachLen()==='lean'?900:1500);
-  var body={model:coachModel(),max_tokens:mt,system:coachPlanSystem(),messages:[{role:'user',content:coachPlanPrompt(p,prev)}]};
+  var body=coachBody(coachPlanSystem(),coachPlanPrompt(p,prev),mt);
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,status:res.status,j:j};},function(){return {ok:res.ok,status:res.status,j:null};});})
-    .then(function(r){coachBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);coachErr=coachFriendlyErr(r.status,msg);coachRender('error');return;}var txt='';if(r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;coachResult=txt||'(empty response)';coachAddReport({ts:Date.now(),kind:'plan',rangeKey:'plan',rangeLabel:'Goal plan',model:coachModel(),modelLabel:coachModelLabel(),len:coachLen(),focus:'plan',text:coachResult});coachRender('result');})
+    .then(function(r){coachBusy=false;if(!r.ok){var msg=(r.j&&r.j.error&&r.j.error.message)?r.j.error.message:('HTTP '+r.status);coachErr=coachFriendlyErr(r.status,msg);coachRender('error');return;}var txt='';if(r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;coachResult=txt||coachEmptyMsg(r.j);coachAddReport({ts:Date.now(),kind:'plan',rangeKey:'plan',rangeLabel:'Goal plan',model:coachModel(),modelLabel:coachModelLabel(),len:coachLen(),focus:'plan',text:coachResult});coachRender('result');})
     .catch(function(e){coachBusy=false;coachErr='Network error: '+(e&&e.message?e.message:e)+'. Confirm your connection and that your key allows direct browser access.';coachRender('error');});}
 var flPlanState={};
 function flPlanKey(pl){return coachCurReportTs()+'|'+pl.stepsPerDay+'|'+pl.z2Week;}
@@ -3982,7 +3987,7 @@ function urgeStaticText(){var s=urgeStats();
 function urgeFetch(){var key=coachKey();
   if(!key){urgeTxt=urgeStaticText();urgeBusy=false;urgeRender();return;}
   urgeBusy=true;urgeRender();
-  var body={model:coachModel(),max_tokens:200,system:URGE_SYSTEM,messages:[{role:'user',content:urgePrompt()}]};
+  var body=coachBody(URGE_SYSTEM,urgePrompt(),200,'low');
   fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})
     .then(function(res){return res.json().then(function(j){return {ok:res.ok,j:j};},function(){return {ok:res.ok,j:null};});})
     .then(function(r){urgeBusy=false;var txt='';if(r.ok&&r.j&&r.j.content)for(var i=0;i<r.j.content.length;i++)if(r.j.content[i].type==='text')txt+=r.j.content[i].text;urgeTxt=txt.trim()||urgeStaticText();urgeRender();})
