@@ -2506,7 +2506,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     // plank goal (2:00): new Plank test, in the default lists, added once to saved custom lists
     var PK=sandbox.SKILL_GOALS.filter(function(g){return g.id==='pk';})[0];sandbox.localStorage.removeItem('pk_start');
     ok(PK&&PK.target===120&&!!sandbox.getTestById('t_pk'),'Plank test exists and the plank goal is 2:00');
-    ok(sandbox.TEST_DEFAULTS.weekly.indexOf('t_pk')>=0&&sandbox.TEST_DEFAULTS.monthly.indexOf('t_pk')>=0,'Plank is in the default weekly and monthly lists');
+    ok(sandbox.TEST_DEFAULTS.weekly.indexOf('t_pk')>=0,'Plank is in the default test list');
     sandbox.localStorage.setItem('test_active_weekly',JSON.stringify(['t_pl']));sandbox.localStorage.removeItem('pk_mig_weekly');
     ok(sandbox.loadTestActive('weekly').indexOf('t_pk')>=0,'a saved custom list gets Plank added once');
     sandbox.removeTestFromActive&&(sandbox.tsMode='weekly',sandbox.removeTestFromActive('t_pk'));
@@ -2516,6 +2516,10 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     ok(pk&&pk.remaining===75&&/0:45/.test(sandbox.skGoalHTML(PK))&&/Goal: 2:00 by May 4/.test(sandbox.skTestLineHTML('t_pk')),'plank goal: 0:45 of 2:00 and the test row shows it');
     ok(sandbox.isBackupKey('pk_start')===true,'pk_start is backed up');
     sandbox.localStorage.removeItem('pk_start');
+    // one test list: no Weekly/Monthly toggle, one Start button
+    sandbox.tsMode='weekly';sandbox.renderTest();var th=sandbox.document.getElementById('root').innerHTML;
+    ok(!/Weekly|Monthly|st-set-toggle/.test(th)&&/Start Test Session/.test(th),'Test tab has one list: no Weekly/Monthly toggle, one Start Test Session button');
+    ok(sandbox.TEST_DEFAULTS.monthly===undefined&&sandbox.TEST_DEFAULTS.weekly.length===5,'default test list is the five goal tests');
     // test rows show the matching goal; tests with no goal show none
     sandbox.logTestResult('t_pu',20);
     ok(/Goal: 50 by May 4/.test(sandbox.skTestLineHTML('t_pu'))&&/30 to go/.test(sandbox.skTestLineHTML('t_pu')),'Max Pushups test row shows the goal and reps to go');
