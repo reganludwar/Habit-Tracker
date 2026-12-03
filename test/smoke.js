@@ -2403,6 +2403,18 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   sandbox.fetch=_fetch;sandbox.coachKey=_key;sandbox.coachKind='workout';sandbox.coachBusy=false;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- coach request body: headroom for thinking so replies are never empty ----
+(function(){
+  var _m=sandbox.coachModel;
+  sandbox.coachModel=function(){return 'claude-sonnet-5-5';};
+  var b=sandbox.coachBody('SYS','USER',1000);
+  ok(b.max_tokens>=1000+4000&&b.output_config&&b.output_config.effort==='medium'&&b.system==='SYS'&&b.messages[0].content==='USER','Claude 5 models get token headroom for thinking and a medium effort');
+  ok(sandbox.coachBody('S','U',200,'low').output_config.effort==='low','a caller can ask for low effort (urge interrupt)');
+  sandbox.coachModel=function(){return 'claude-sonnet-4-6';};
+  var b4=sandbox.coachBody('S','U',1000);ok(b4.output_config===undefined&&b4.max_tokens>=5000,'older models get headroom but no effort parameter');
+  sandbox.coachModel=_m;
+  ok(/stop reason: max_tokens/.test(sandbox.coachEmptyMsg({stop_reason:'max_tokens'}))&&/No text came back/.test(sandbox.coachEmptyMsg(null)),'an empty reply says why instead of a bare "(empty response)"');
+})();
 // ---- coach model list: built-in defaults and live refresh (stubbed network, no real key) ----
 (function(){
   var _s=new Map(store);store.clear();var _fetch=sandbox.fetch,_key=sandbox.coachKey,seen=null;
