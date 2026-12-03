@@ -2383,6 +2383,26 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   sandbox.fetch=_fetch;sandbox.coachKey=_key;sandbox.coachKind='workout';sandbox.coachBusy=false;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- goal-plan coach: payload carries the five goals + weight loss; stubbed network ----
+(function(){
+  var _s=new Map(store);store.clear();var _fetch=sandbox.fetch,_key=sandbox.coachKey,seen=null;
+  function sync(v){return {then:function(f){var x;try{x=f?f(v):v;}catch(e){return sync(undefined);}return (x&&typeof x.then==='function')?x:sync(x);},catch:function(){return this;}};}
+  sandbox.logTestResult('t_pu',20);sandbox.logTestResult('t_pl',2);
+  var p=sandbox.coachPlanPayload(),g=p.testGoals;
+  ok(g.length===5&&g.filter(function(x){return x.goal==='Pull-Ups';})[0].current===2&&g.filter(function(x){return x.goal==='Pull-Ups';})[0].target===10,'plan payload lists all five test goals with current and target');
+  ok(g.filter(function(x){return x.goal==='Plank';})[0].baselineLogged===false&&g.filter(function(x){return x.goal==='Plank';})[0].current===null,'a goal with no test yet is flagged baselineLogged:false');
+  ok('weightLoss' in p&&'nutrition' in p&&'trainingLoad' in p,'plan payload also carries weight loss, nutrition and training load');
+  sandbox.coachKey=function(){return 'stub';};sandbox.coachKind='plan';sandbox.coachBusy=false;
+  sandbox.fetch=function(url,opts){seen={url:url,body:JSON.parse(opts.body)};return sync({ok:true,status:200,json:function(){return sync({content:[{type:'text',text:'**Doable.** Phase 1...'}]});}});};
+  sandbox.coachAnalyze();var r=sandbox.coachLoadReports()[0];
+  ok(seen&&/Never recommend dropping the lifting days/.test(seen.body.system)&&/"testGoals"/.test(seen.body.messages[0].content)&&!/sk-ant/.test(JSON.stringify(seen.body)),'plan request carries the plan system prompt and goal data, no key in the body');
+  ok(r&&r.kind==='plan'&&/Doable/.test(r.text),'the plan is saved to history as kind plan');
+  var pe=sandbox.coachGetParsed(r.ts,r.text,'plan');ok(/Doable/.test(pe.prose)&&pe.edits.length===0&&pe.plan===null,'plan reports have no edit cards');
+  sandbox.coachKind='plan';sandbox.coachRender('home');
+  var sh=sandbox.document.getElementById('shtBody').innerHTML;ok(/Goal plan/.test(sh)&&/Build my goal plan/.test(sh)&&!/Date range/.test(sh),'Coach home has a Goal plan chip and button, no date range');
+  sandbox.fetch=_fetch;sandbox.coachKey=_key;sandbox.coachKind='workout';sandbox.coachBusy=false;
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
 // ---- coach model list: built-in defaults and live refresh (stubbed network, no real key) ----
 (function(){
   var _s=new Map(store);store.clear();var _fetch=sandbox.fetch,_key=sandbox.coachKey,seen=null;
