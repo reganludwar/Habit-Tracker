@@ -140,6 +140,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wl-banner.ahead,.wl-banner.ontrack,.wl-banner.done{color:var(--green);border-color:var(--green);background:rgba(74,190,120,.08)}
 .wl-banner.behind{color:var(--red);border-color:var(--red);background:rgba(224,96,96,.08)}
 .wl-banner b{font-weight:800}
+.pu-goal-btn{margin-top:10px;width:100%;padding:10px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-weight:700;font-size:0.8rem;cursor:pointer}
 .wl-foot{display:flex;gap:14px;margin-top:10px}
 .wl-foot span{font-size:0.7rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer}
 .wl-setup{padding:14px}
@@ -1915,6 +1916,42 @@ function wlSetupHTML(){
   h+='<button class="wl-save" onclick="wlSaveFromForm()">'+(g?'Save goal':'Start tracking')+'</button>';
   if(g)h+='<div class="wl-foot"><span onclick="wlCancelEdit()">Cancel</span></div>';
   h+='</div></div>';return h;}
+/* ── SKILL GOALS ───────────────────────────────────────
+   Fixed goals measured by an existing test: 50 unbroken pushups, a 2:00 dead hang, both by May 4 2027.
+   The starting point (first result seen) is remembered in <id>_start so the glide path stays put. */
+var SKILL_GOALS=[
+  {id:'pu',test:'t_pu',title:'Pushup Goal',name:'Max Pushups',target:50,ms:new Date(2027,4,4).getTime(),time:false,unit:'pushups',what:'unbroken pushups'},
+  {id:'pl',test:'t_pl',title:'Pull-Up Goal',name:'Pull-Ups',target:10,ms:new Date(2027,4,4).getTime(),time:false,unit:'pull-ups',what:'strict pull-ups'},
+  {id:'pk',test:'t_pk',title:'Plank Goal',name:'Plank',target:120,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'plank'},
+  {id:'dh',test:'t_dh',title:'Dead Hang Goal',name:'Dead Hang',target:120,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'dead hang'},
+  {id:'ws',test:'t_ws',title:'Wall Sit Goal',name:'Wall Sit',target:180,ms:new Date(2027,4,4).getTime(),time:true,unit:'',what:'wall sit'}];
+function skFmt(g,v){return g.time?fmtTime(Math.round(v)):String(Math.round(v*10)/10);}
+function skStart(g,cur){try{var s=JSON.parse(localStorage.getItem(g.id+'_start'));if(s&&s.ms>0&&s.v>=0)return s;}catch(e){}
+  if(!cur)return null;var o={v:cur.value,ms:Date.now()};try{localStorage.setItem(g.id+'_start',JSON.stringify(o));}catch(e){}return o;}
+function skStats(g){var cur=lastResult(g.test);if(!cur||!(cur.value>=0))return null;var st=skStart(g,cur),now=Date.now();
+  var cv=cur.value,left=Math.max(0,g.ms-now),weeks=left/604800000,total=g.ms-st.ms,frac=total>0?Math.min(1,Math.max(0,(now-st.ms)/total)):1;
+  var tol=g.time?3:1,expected=Math.round((st.v+(g.target-st.v)*frac)*10)/10,rem=Math.max(0,g.target-cv);
+  var status=cv>=g.target?'done':(cv>=expected+tol?'ahead':(cv>=expected-tol?'ontrack':'behind'));
+  return {cur:cv,curDate:cur.date,start:st.v,startMs:st.ms,target:g.target,remaining:rem,daysLeft:Math.ceil(left/86400000),weeksLeft:Math.round(weeks*10)/10,
+    perWeek:weeks>0?Math.round(rem/weeks*100)/100:rem,expected:expected,status:status,pct:Math.min(100,Math.round(cv/g.target*100))};}
+function skGoalHTML(g){var st=skStats(g),h='<div class="dsec"><div class="sec-lbl">'+g.title+'</div><div class="sec-card wl-card">',btn='<button class="pu-goal-btn" onclick="skLogTest(\''+g.test+'\')">Log '+g.name+'</button></div></div>';
+  if(!st)return h+'<div class="wl-hd"><div class="wl-lost"><b>'+skFmt(g,g.target)+'</b><span class="wl-lost-u">'+g.what+' by '+wlFmtShort(g.ms)+'</span></div></div><div class="wl-banner behind">No baseline yet. Do a '+g.name+' test to set your starting point.</div>'+btn;
+  var pw=g.time?'+'+Math.round(st.perWeek)+' sec/wk':'+'+st.perWeek.toFixed(1)+'/wk';
+  h+='<div class="wl-hd"><div class="wl-lost"><b>'+skFmt(g,st.cur)+'</b><span class="wl-lost-u">of '+skFmt(g,st.target)+(g.unit?' '+g.unit:'')+'</span></div><div class="wl-pct">'+st.pct+'%</div></div>';
+  h+='<div class="wl-bar"><div class="wl-bar-fill" style="width:'+st.pct+'%"></div></div>';
+  h+='<div class="wl-row"><div class="wl-stat"><div class="wl-stat-l">Need</div><div class="wl-stat-v">'+(st.remaining>0?pw:'—')+'</div></div>';
+  h+='<div class="wl-stat"><div class="wl-stat-l">On pace for now</div><div class="wl-stat-v">'+skFmt(g,st.expected)+'</div></div>';
+  h+='<div class="wl-stat"><div class="wl-stat-l">'+(st.daysLeft>0?st.daysLeft+'d left':'past due')+'</div><div class="wl-stat-v">'+wlFmtShort(g.ms)+'</div></div></div>';
+  var c=skFmt(g,st.cur),e='~'+skFmt(g,st.expected);
+  var msg=st.status==='done'?'<b>Goal reached</b> — '+c+'. 💪':(st.status==='behind'?'<b>Behind</b> — you’re at '+c+'; the line says '+e+' by now. Add '+pw.slice(1)+' to land '+skFmt(g,st.target)+' by '+wlFmtShort(g.ms)+'.':(st.status==='ahead'?'<b>Ahead of pace</b> — '+c+' vs '+e+' on the line.':'<b>On track</b> — '+c+' vs '+e+' on the line.'));
+  h+='<div class="wl-banner '+st.status+'">'+msg+'</div>';
+  h+='<div class="wl-notes">Last test: '+c+' on '+fmtTestDate(st.curDate)+' · started at '+skFmt(g,st.start)+'</div>';
+  return h+btn;}
+function skGoalsHTML(){var h='';for(var i=0;i<SKILL_GOALS.length;i++)h+=skGoalHTML(SKILL_GOALS[i]);return h;}
+/* One-line goal reminder under a test row on the Test tab ('' for tests with no goal). */
+function skTestLineHTML(testId){for(var i=0;i<SKILL_GOALS.length;i++){var g=SKILL_GOALS[i];if(g.test!==testId)continue;var st=skStats(g),base='Goal: '+skFmt(g,g.target)+' by '+wlFmtShort(g.ms);
+  return '<div class="ts-last" style="color:var(--muted)">'+(st?(st.status==='done'?base+' · reached ✓':base+' · '+skFmt(g,st.remaining)+' to go · '+st.status.replace('ontrack','on track')):base)+'</div>';}return '';}
+function skLogTest(id){setView('test');openTestInput(id);}
 function wlEditGoal(){wlEditing=true;renderGoals();}
 function wlCancelEdit(){wlEditing=false;renderGoals();}
 function wlConfirmClear(){if(confirm('Clear your weight-loss goal? Your weight history stays.')){wlClearGoal();wlEditing=false;renderGoals();}}
@@ -1932,7 +1969,7 @@ function wlSaveFromForm(){
   wlSaveGoal({startW:Math.round(w*10)/10,startMs:startMs,goalW:Math.round((w-lose)*10)/10,targetMs:tms});
   wlEditing=false;renderGoals();}
 function renderGoals(){document.getElementById('dName');var vd=new Date();vd.setHours(0,0,0,0);
-  var h=wlDashHTML(vd)+fatLossHTML(vd);
+  var h=wlDashHTML(vd)+fatLossHTML(vd)+skGoalsHTML();
   var vdH=null;for(var i=0;i<14;i++){var d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);if(loadHealth(d)){vdH=d;break;}}
   if(vdH){var _hm=healthMetricsHTML(vdH);if(_hm)h+='<div class="dsec"><div class="sec-lbl" style="margin:0 0 6px">Apple Health &middot; '+MONTHS_S[vdH.getMonth()]+' '+vdH.getDate()+'</div>'+_hm+'</div>';}
   h+='<div class="dsec"><div class="sec-lbl">The Portfolio</div><div class="sec-card"><div class="gsoon">Body is live. Next, as we build them: <b>Work &amp; focus</b> · <b>Trading</b> · <b>Formal activity</b> · <b>Financial review</b>.</div></div></div>';
@@ -2268,7 +2305,7 @@ var _daySwX=0,_daySwY=0,_daySwT=0,_daySwOn=false;
 document.addEventListener('touchstart',function(e){_daySwOn=false;if(viewMode!=='day'||sheetMode||!e.touches||e.touches.length!==1)return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
 document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(viewMode!=='day'||sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);if(d)navDay(d);},{passive:true});
 /* ── DATA BACKUP ──────────────────────────────────────── */
-function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='wl_mode'||k.indexOf('test_active_')===0);}
+function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='pl_start'||k==='ws_start'||k==='pk_start'||k==='wl_mode'||k.indexOf('test_active_')===0);}
 function collectBackup(){var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey(k))data[k]=localStorage.getItem(k);}return{app:'Training',version:1,exported:new Date().toISOString(),data:data};}
 function backupName(){var d=new Date();function p(n){return(n<10?'0':'')+n;}return'training-backup-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json';}
 function fallbackDownload(blob,fname){try{var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1500);}catch(e){alert('Export failed on this device.');}}
@@ -2510,6 +2547,7 @@ var TEST_CATALOG=[
   {id:'t_pl',name:'Pull-Ups',type:'reps',unit:'reps',cue:'Strict form. Chin over bar. Stop at form break.'},
   {id:'t_pu',name:'Max Pushups',type:'reps',unit:'reps',cue:'Unbroken set. Chest near floor. Stop at form break.'},
   {id:'t_ws',name:'Wall Sit',type:'time',unit:'sec',cue:'Back flat on wall, thighs parallel to floor, hands off legs. Hold until form breaks.'},
+  {id:'t_pk',name:'Plank',type:'time',unit:'sec',cue:'Forearms down, body in one straight line, glutes tight. Hold until form breaks.'},
   {id:'t_dh',name:'Dead Hang',type:'time',unit:'sec',cue:'Full body weight, shoulders engaged. Hold until grip fails.'},
   {id:'t_mt',name:'Mike Tyson Pushups',type:'reps',unit:'reps',cue:'Rocking from downward dog through pushup and back. Unbroken set.'},
   {id:'t_fc',name:'Farmers Carry',type:'load_time',unit:'sec',cue:'Heaviest DB pair. Walk continuously. Stop at grip failure or posture break.'},
@@ -2520,11 +2558,12 @@ var TEST_CATALOG=[
   {id:'t_rhr',name:'Resting HR',type:'number',unit:'bpm',cue:'Morning, in bed, before standing. Count pulse 60s.'},
   {id:'t_pf',name:'Pigeon Fold',type:'number',unit:'cm',decimal:true,cue:'Forehead to floor distance.'}
 ];
-var TEST_DEFAULTS={weekly:['t_pl','t_pu','t_ws','t_dh'],monthly:['t_pl','t_pu','t_ws','t_dh','t_mt','t_fc','t_wc','t_ff']};
+var TEST_DEFAULTS={weekly:['t_pl','t_pu','t_ws','t_pk','t_dh'],monthly:['t_pl','t_pu','t_ws','t_pk','t_dh','t_mt','t_fc','t_wc','t_ff']};
 function loadCustomTests(){try{return JSON.parse(localStorage.getItem('custom_tests'))||[];}catch(e){return [];}}
 function saveCustomTests(a){try{localStorage.setItem('custom_tests',JSON.stringify(a));}catch(e){}}
 function getTestById(id){for(var i=0;i<TEST_CATALOG.length;i++)if(TEST_CATALOG[i].id===id)return TEST_CATALOG[i];var cs=loadCustomTests();for(var j=0;j<cs.length;j++)if(cs[j].id===id)return cs[j];return null;}
-function loadTestActive(mode){try{var s=localStorage.getItem('test_active_'+mode);if(s)return JSON.parse(s);}catch(e){}return TEST_DEFAULTS[mode].slice();}
+/* A saved custom list predates the Plank test: add it once (flag pk_mig_<mode>) so it shows up; removing it later sticks. */
+function loadTestActive(mode){try{var s=localStorage.getItem('test_active_'+mode);if(s){var a=JSON.parse(s);if(a&&!localStorage.getItem('pk_mig_'+mode)){localStorage.setItem('pk_mig_'+mode,'1');if(a.indexOf('t_pk')<0){a.push('t_pk');saveTestActive(mode,a);}}return a;}}catch(e){}return TEST_DEFAULTS[mode].slice();}
 function saveTestActive(mode,list){try{localStorage.setItem('test_active_'+mode,JSON.stringify(list));}catch(e){}}
 function addTestToActive(id){var list=loadTestActive(tsMode);if(list.indexOf(id)===-1)list.push(id);saveTestActive(tsMode,list);}
 function removeTestFromActive(id){var list=loadTestActive(tsMode);var idx=list.indexOf(id);if(idx!==-1)list.splice(idx,1);saveTestActive(tsMode,list);renderTest();}
@@ -2555,7 +2594,7 @@ function renderTest(){
     var t=getTestById(active[i]);if(!t)continue;
     var r=lastResult(t.id);
     var lastTxt=r?'Last: '+fmtTestValue(t,r)+' \u00b7 '+fmtTestDate(r.date):'No entries yet';
-    h+='<div class="st-row" style="padding:12px 14px"><div class="ts-row-name" onclick="openTestInput(\''+t.id+'\')"><div class="st-lbl">'+esc(t.name)+'</div><div class="ts-last">'+lastTxt+'</div>'+testTrendHTML(t)+'</div>'+(tsEditing?'<div class="st-btn st-remove" onclick="removeTestFromActive(\''+t.id+'\')" title="Remove">&#215;</div>':'')+'</div>';
+    h+='<div class="st-row" style="padding:12px 14px"><div class="ts-row-name" onclick="openTestInput(\''+t.id+'\')"><div class="st-lbl">'+esc(t.name)+'</div><div class="ts-last">'+lastTxt+'</div>'+skTestLineHTML(t.id)+testTrendHTML(t)+'</div>'+(tsEditing?'<div class="st-btn st-remove" onclick="removeTestFromActive(\''+t.id+'\')" title="Remove">&#215;</div>':'')+'</div>';
   }
   if(active.length===0)h+='<div style="padding:24px;text-align:center;color:var(--muted);font-size:0.8125rem">No active tests. Tap + to add.</div>';
   h+='</div>';

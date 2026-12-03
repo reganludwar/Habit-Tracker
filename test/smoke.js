@@ -2493,6 +2493,58 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     var touched=[hkey(0),hkey(7),hkey(28)],snap={};touched.forEach(function(k){snap[k]=store.get(k);});
     // new persisted keys are in the backup sweep
     ok(sandbox.isBackupKey('wl_goal')===true&&sandbox.isBackupKey('wl_mode')===true,'wl_goal and wl_mode are included in the backup sweep');
+    // pushup goal: 50 by May 4 2027, measured by the Max Pushups test
+    // pull-up goal (10) and wall sit goal (3:00)
+    var PL=sandbox.SKILL_GOALS.filter(function(g){return g.id==='pl';})[0],WS=sandbox.SKILL_GOALS.filter(function(g){return g.id==='ws';})[0];sandbox.localStorage.removeItem('pl_start');sandbox.localStorage.removeItem('ws_start');
+    sandbox.logTestResult('t_pl',2);sandbox.logTestResult('t_ws',60);
+    var pl=sandbox.skStats(PL),ws=sandbox.skStats(WS);
+    ok(pl&&pl.target===10&&pl.remaining===8&&/of 10 pull-ups/.test(sandbox.skGoalHTML(PL)),'pull-up goal: 2 of 10, 8 to go');
+    ok(ws&&ws.target===180&&ws.remaining===120&&/1:00/.test(sandbox.skGoalHTML(WS))&&/3:00/.test(sandbox.skGoalHTML(WS)),'wall sit goal: 1:00 of 3:00 shown as m:ss');
+    ok(/Goal: 10 by May 4/.test(sandbox.skTestLineHTML('t_pl'))&&/Goal: 3:00 by May 4/.test(sandbox.skTestLineHTML('t_ws')),'Pull-Ups and Wall Sit test rows show their goals');
+    ok(sandbox.isBackupKey('pl_start')&&sandbox.isBackupKey('ws_start'),'pl_start and ws_start are backed up');
+    sandbox.localStorage.removeItem('pl_start');sandbox.localStorage.removeItem('ws_start');
+    // plank goal (2:00): new Plank test, in the default lists, added once to saved custom lists
+    var PK=sandbox.SKILL_GOALS.filter(function(g){return g.id==='pk';})[0];sandbox.localStorage.removeItem('pk_start');
+    ok(PK&&PK.target===120&&!!sandbox.getTestById('t_pk'),'Plank test exists and the plank goal is 2:00');
+    ok(sandbox.TEST_DEFAULTS.weekly.indexOf('t_pk')>=0&&sandbox.TEST_DEFAULTS.monthly.indexOf('t_pk')>=0,'Plank is in the default weekly and monthly lists');
+    sandbox.localStorage.setItem('test_active_weekly',JSON.stringify(['t_pl']));sandbox.localStorage.removeItem('pk_mig_weekly');
+    ok(sandbox.loadTestActive('weekly').indexOf('t_pk')>=0,'a saved custom list gets Plank added once');
+    sandbox.removeTestFromActive&&(sandbox.tsMode='weekly',sandbox.removeTestFromActive('t_pk'));
+    ok(sandbox.loadTestActive('weekly').indexOf('t_pk')<0,'removing Plank afterwards sticks');
+    sandbox.localStorage.removeItem('test_active_weekly');sandbox.localStorage.removeItem('pk_mig_weekly');
+    sandbox.logTestResult('t_pk',45);var pk=sandbox.skStats(PK);
+    ok(pk&&pk.remaining===75&&/0:45/.test(sandbox.skGoalHTML(PK))&&/Goal: 2:00 by May 4/.test(sandbox.skTestLineHTML('t_pk')),'plank goal: 0:45 of 2:00 and the test row shows it');
+    ok(sandbox.isBackupKey('pk_start')===true,'pk_start is backed up');
+    sandbox.localStorage.removeItem('pk_start');
+    // test rows show the matching goal; tests with no goal show none
+    sandbox.logTestResult('t_pu',20);
+    ok(/Goal: 50 by May 4/.test(sandbox.skTestLineHTML('t_pu'))&&/30 to go/.test(sandbox.skTestLineHTML('t_pu')),'Max Pushups test row shows the goal and reps to go');
+    ok(sandbox.skTestLineHTML('t_rhr')==='','a test with no goal shows no goal line');
+    sandbox.tsMode='weekly';sandbox.renderTest();ok(/Goal: 50 by May 4/.test(sandbox.document.getElementById('root').innerHTML),'Test tab renders the goal line under Max Pushups');
+    // dead hang goal: 2:00 by May 4 2027, measured by the Dead Hang test
+    var DH=sandbox.SKILL_GOALS.filter(function(g){return g.id==='dh';})[0];sandbox.localStorage.removeItem('dh_start');
+    ok(sandbox.skStats(DH)===null&&/Dead Hang test/.test(sandbox.skGoalHTML(DH)),'dead hang card prompts for a baseline when no test is logged');
+    sandbox.logTestResult('t_dh',45);
+    var dh=sandbox.skStats(DH);ok(dh&&dh.cur===45&&dh.target===120&&dh.remaining===75&&dh.status==='ontrack','dead hang stats: 45 sec now, 75 to go, on track at the start');
+    ok(/0:45/.test(sandbox.skGoalHTML(DH))&&/2:00/.test(sandbox.skGoalHTML(DH))&&/sec\/wk/.test(sandbox.skGoalHTML(DH)),'dead hang card shows m:ss and a sec/wk pace');
+    ok(sandbox.isBackupKey('dh_start')===true,'dh_start is included in the backup sweep');
+    sandbox.renderGoals();ok(/Dead Hang Goal/.test(sandbox.document.getElementById('root').innerHTML),'Goals tab shows the dead hang goal');
+    sandbox.localStorage.removeItem('pu_start');sandbox.localStorage.removeItem('dh_start');sandbox.localStorage.removeItem('test_log');
+    ok(sandbox.skStats(sandbox.SKILL_GOALS[0])===null,'puStats() is null with no Max Pushups result');
+    ok(/No baseline yet/.test(sandbox.skGoalHTML(sandbox.SKILL_GOALS[0]))&&/Log Max Pushups/.test(sandbox.skGoalHTML(sandbox.SKILL_GOALS[0])),'pushup card prompts for a baseline when no test is logged');
+    sandbox.logTestResult('t_pu',20);
+    var pu=sandbox.skStats(sandbox.SKILL_GOALS[0]);
+    ok(pu&&pu.cur===20&&pu.start===20&&pu.target===50&&pu.remaining===30,'pushup stats: current 20, start 20, 30 to go');
+    ok(pu.daysLeft>0&&pu.perWeek>0&&pu.status==='ontrack','just-started goal reads on track and needs a positive weekly pace');
+    sandbox.logTestResult('t_pu',50);
+    ok(sandbox.skStats(sandbox.SKILL_GOALS[0]).status==='done'&&sandbox.skStats(sandbox.SKILL_GOALS[0]).start===20,'hitting 50 reads done and the start stays at 20');
+    sandbox.logTestResult('t_pu',5);sandbox.localStorage.setItem('pu_start',JSON.stringify({v:20,ms:Date.now()-120*86400000}));
+    ok(sandbox.skStats(sandbox.SKILL_GOALS[0]).status==='behind','well below the glide path reads behind');
+    ok(/Pushup Goal/.test(sandbox.skGoalHTML(sandbox.SKILL_GOALS[0]))&&/Behind/.test(sandbox.skGoalHTML(sandbox.SKILL_GOALS[0])),'pushup card renders with a behind banner');
+    sandbox.viewMode='goals';sandbox.renderGoals();
+    ok(/Pushup Goal/.test(sandbox.document.getElementById('root').innerHTML),'Goals tab shows the pushup goal');
+    ok(sandbox.isBackupKey('pu_start')===true,'pu_start is included in the backup sweep');
+    sandbox.localStorage.removeItem('pu_start');sandbox.localStorage.removeItem('test_log');
     // mode toggle defaults on and flips
     sandbox.localStorage.removeItem('wl_mode');
     ok(sandbox.wlModeOn()===true,'weight-loss mode defaults on');
