@@ -1945,6 +1945,9 @@ function skGoalHTML(g){var st=skStats(g),h='<div class="dsec"><div class="sec-lb
   h+='<div class="wl-notes">Last test: '+c+' on '+fmtTestDate(st.curDate)+' · started at '+skFmt(g,st.start)+'</div>';
   return h+btn;}
 function skGoalsHTML(){var h='';for(var i=0;i<SKILL_GOALS.length;i++)h+=skGoalHTML(SKILL_GOALS[i]);return h;}
+/* One-line goal reminder under a test row on the Test tab ('' for tests with no goal). */
+function skTestLineHTML(testId){for(var i=0;i<SKILL_GOALS.length;i++){var g=SKILL_GOALS[i];if(g.test!==testId)continue;var st=skStats(g),base='Goal: '+skFmt(g,g.target)+' by '+wlFmtShort(g.ms);
+  return '<div class="ts-last" style="color:var(--muted)">'+(st?(st.status==='done'?base+' · reached ✓':base+' · '+skFmt(g,st.remaining)+' to go · '+st.status.replace('ontrack','on track')):base)+'</div>';}return '';}
 function skLogTest(id){setView('test');openTestInput(id);}
 function wlEditGoal(){wlEditing=true;renderGoals();}
 function wlCancelEdit(){wlEditing=false;renderGoals();}
@@ -2586,7 +2589,7 @@ function renderTest(){
     var t=getTestById(active[i]);if(!t)continue;
     var r=lastResult(t.id);
     var lastTxt=r?'Last: '+fmtTestValue(t,r)+' \u00b7 '+fmtTestDate(r.date):'No entries yet';
-    h+='<div class="st-row" style="padding:12px 14px"><div class="ts-row-name" onclick="openTestInput(\''+t.id+'\')"><div class="st-lbl">'+esc(t.name)+'</div><div class="ts-last">'+lastTxt+'</div>'+testTrendHTML(t)+'</div>'+(tsEditing?'<div class="st-btn st-remove" onclick="removeTestFromActive(\''+t.id+'\')" title="Remove">&#215;</div>':'')+'</div>';
+    h+='<div class="st-row" style="padding:12px 14px"><div class="ts-row-name" onclick="openTestInput(\''+t.id+'\')"><div class="st-lbl">'+esc(t.name)+'</div><div class="ts-last">'+lastTxt+'</div>'+skTestLineHTML(t.id)+testTrendHTML(t)+'</div>'+(tsEditing?'<div class="st-btn st-remove" onclick="removeTestFromActive(\''+t.id+'\')" title="Remove">&#215;</div>':'')+'</div>';
   }
   if(active.length===0)h+='<div style="padding:24px;text-align:center;color:var(--muted);font-size:0.8125rem">No active tests. Tap + to add.</div>';
   h+='</div>';

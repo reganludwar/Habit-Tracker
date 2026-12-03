@@ -2494,6 +2494,11 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     // new persisted keys are in the backup sweep
     ok(sandbox.isBackupKey('wl_goal')===true&&sandbox.isBackupKey('wl_mode')===true,'wl_goal and wl_mode are included in the backup sweep');
     // pushup goal: 50 by May 4 2027, measured by the Max Pushups test
+    // test rows show the matching goal; tests with no goal show none
+    sandbox.logTestResult('t_pu',20);
+    ok(/Goal: 50 by May 4/.test(sandbox.skTestLineHTML('t_pu'))&&/30 to go/.test(sandbox.skTestLineHTML('t_pu')),'Max Pushups test row shows the goal and reps to go');
+    ok(sandbox.skTestLineHTML('t_ws')==='','a test with no goal shows no goal line');
+    sandbox.tsMode='weekly';sandbox.renderTest();ok(/Goal: 50 by May 4/.test(sandbox.document.getElementById('root').innerHTML),'Test tab renders the goal line under Max Pushups');
     // dead hang goal: 2:00 by May 4 2027, measured by the Dead Hang test
     var DH=sandbox.SKILL_GOALS[1];sandbox.localStorage.removeItem('dh_start');
     ok(sandbox.skStats(DH)===null&&/Dead Hang test/.test(sandbox.skGoalHTML(DH)),'dead hang card prompts for a baseline when no test is logged');
