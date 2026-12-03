@@ -2493,6 +2493,23 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     var touched=[hkey(0),hkey(7),hkey(28)],snap={};touched.forEach(function(k){snap[k]=store.get(k);});
     // new persisted keys are in the backup sweep
     ok(sandbox.isBackupKey('wl_goal')===true&&sandbox.isBackupKey('wl_mode')===true,'wl_goal and wl_mode are included in the backup sweep');
+    // pushup goal: 50 by May 4 2027, measured by the Max Pushups test
+    sandbox.localStorage.removeItem('pu_start');sandbox.localStorage.removeItem('test_log');
+    ok(sandbox.puStats()===null,'puStats() is null with no Max Pushups result');
+    ok(/No baseline yet/.test(sandbox.puGoalHTML())&&/Log Max Pushups/.test(sandbox.puGoalHTML()),'pushup card prompts for a baseline when no test is logged');
+    sandbox.logTestResult('t_pu',20);
+    var pu=sandbox.puStats();
+    ok(pu&&pu.cur===20&&pu.start===20&&pu.target===50&&pu.remaining===30,'pushup stats: current 20, start 20, 30 to go');
+    ok(pu.daysLeft>0&&pu.perWeek>0&&pu.status==='ontrack','just-started goal reads on track and needs a positive weekly pace');
+    sandbox.logTestResult('t_pu',50);
+    ok(sandbox.puStats().status==='done'&&sandbox.puStats().start===20,'hitting 50 reads done and the start stays at 20');
+    sandbox.logTestResult('t_pu',5);sandbox.localStorage.setItem('pu_start',JSON.stringify({v:20,ms:Date.now()-120*86400000}));
+    ok(sandbox.puStats().status==='behind','well below the glide path reads behind');
+    ok(/Pushup Goal/.test(sandbox.puGoalHTML())&&/Behind/.test(sandbox.puGoalHTML()),'pushup card renders with a behind banner');
+    sandbox.viewMode='goals';sandbox.renderGoals();
+    ok(/Pushup Goal/.test(sandbox.document.getElementById('root').innerHTML),'Goals tab shows the pushup goal');
+    ok(sandbox.isBackupKey('pu_start')===true,'pu_start is included in the backup sweep');
+    sandbox.localStorage.removeItem('pu_start');sandbox.localStorage.removeItem('test_log');
     // mode toggle defaults on and flips
     sandbox.localStorage.removeItem('wl_mode');
     ok(sandbox.wlModeOn()===true,'weight-loss mode defaults on');
