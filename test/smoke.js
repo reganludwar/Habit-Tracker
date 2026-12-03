@@ -2392,10 +2392,11 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   ok(g.length===5&&g.filter(function(x){return x.goal==='Pull-Ups';})[0].current===2&&g.filter(function(x){return x.goal==='Pull-Ups';})[0].target===10,'plan payload lists all five test goals with current and target');
   ok(g.filter(function(x){return x.goal==='Plank';})[0].baselineLogged===false&&g.filter(function(x){return x.goal==='Plank';})[0].current===null,'a goal with no test yet is flagged baselineLogged:false');
   ok('weightLoss' in p&&'nutrition' in p&&'trainingLoad' in p,'plan payload also carries weight loss, nutrition and training load');
+  ok(p.cardio&&p.cardio.recentWeeks.length===4&&p.cardio.startingPoint.stepsPerDay>0&&p.cardio.startingPoint.zone2MinPerWeek>=45&&p.cardio.startingPoint.sessionsPerWeek>=1&&p.cardio.cardioOptions.some(function(x){return /Incline/.test(x);}),'plan payload carries cardio history plus a steps/Zone 2 starting point');
   sandbox.coachKey=function(){return 'stub';};sandbox.coachKind='plan';sandbox.coachBusy=false;
   sandbox.fetch=function(url,opts){seen={url:url,body:JSON.parse(opts.body)};return sync({ok:true,status:200,json:function(){return sync({content:[{type:'text',text:'**Doable.** Phase 1...'}]});}});};
   sandbox.coachAnalyze();var r=sandbox.coachLoadReports()[0];
-  ok(seen&&/Never recommend dropping the lifting days/.test(seen.body.system)&&/"testGoals"/.test(seen.body.messages[0].content)&&!/sk-ant/.test(JSON.stringify(seen.body)),'plan request carries the plan system prompt and goal data, no key in the body');
+  ok(seen&&/Never recommend dropping the lifting days/.test(seen.body.system)&&/"testGoals"/.test(seen.body.messages[0].content)&&/concrete cardio line/.test(seen.body.system)&&/"cardio"/.test(seen.body.messages[0].content)&&!/sk-ant/.test(JSON.stringify(seen.body)),'plan request carries the plan system prompt and goal data, no key in the body');
   ok(r&&r.kind==='plan'&&/Doable/.test(r.text),'the plan is saved to history as kind plan');
   var pe=sandbox.coachGetParsed(r.ts,r.text,'plan');ok(/Doable/.test(pe.prose)&&pe.edits.length===0&&pe.plan===null,'plan reports have no edit cards');
   sandbox.coachKind='plan';sandbox.coachRender('home');
