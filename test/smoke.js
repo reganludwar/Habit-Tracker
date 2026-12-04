@@ -2383,6 +2383,53 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   sandbox.fetch=_fetch;sandbox.coachKey=_key;sandbox.coachKind='workout';sandbox.coachBusy=false;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- weekly averages: weight and calories use the last 7 days, not one day ----
+(function(){
+  var _s=new Map(store);store.clear();
+  function day(n,o){var d=new Date();d.setDate(d.getDate()-n);store.set(sandbox.healthKeyForDate(d),JSON.stringify(o));}
+  day(0,{weightLb:192,dietKcal:1500,activeKcal:500,restKcal:1800});day(1,{weightLb:190,dietKcal:2000,activeKcal:500,restKcal:1800});day(2,{weightLb:188,dietKcal:2500,activeKcal:500,restKcal:1800});day(3,{dietKcal:2000,activeKcal:500,restKcal:1800});
+  day(20,{weightLb:200});
+  var w=sandbox.weekAvgWeightLb();ok(w&&Math.abs(w.avg-190)<1e-9&&w.n===3,'week average weight = mean of this week\'s weigh-ins, ignoring older ones');
+  sandbox.localStorage.setItem('wl_goal',JSON.stringify({startW:200,goalW:175,targetMs:Date.now()+100*864e5,startMs:Date.now()-30*864e5}));
+  var st=sandbox.wlStats();ok(st&&Math.abs(st.current-190)<1e-9,'weight-loss current weight is the 7-day average, not the latest reading');
+  var n=sandbox.coachPlanNutrition();ok(n&&/last 7 days/.test(n.window)&&n.daysLogged>=3,'plan nutrition uses the last 7 days when 3+ days are logged');
+  store.clear();day(0,{weightLb:185});var w2=sandbox.weekAvgWeightLb();ok(w2&&w2.avg===185,'a single weigh-in this week is its own average');
+  store.clear();day(10,{weightLb:183});var w3=sandbox.weekAvgWeightLb();ok(w3&&w3.avg===183&&w3.n===0,'no weigh-in this week falls back to the latest reading');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
+// ---- Cronometer weekly averages typed by hand: any week, eaten + burned, backed up, wins in the plan, gap shown ----
+(function(){
+  var _s=new Map(store);store.clear();
+  function day(n,o){var d=new Date();d.setDate(d.getDate()-n);store.set(sandbox.healthKeyForDate(d),JSON.stringify(o));}
+  day(1,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});day(2,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});day(3,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});
+  ok(sandbox.cronWkSet('abc','')===false&&sandbox.cronWkSet(100,'')===false&&sandbox.cronWkSet(2000,900)===false&&sandbox.cronWkSet(2000,'',100)===false,'cron weekly average rejects junk, tiny and out-of-range values');
+  ok(sandbox.cronWkCurrent()===null&&sandbox.coachPlanNutrition().avgCaloriesIn===2400,'with nothing typed the plan uses the synced average');
+  ok(sandbox.cronWkSet('1950','168')===true,'a valid weekly average saves (eaten + protein)');
+  var c=sandbox.cronWkCurrent();ok(c&&c.kcal===1950&&c.prot===168&&c.out===null,'the typed week is read back');
+  var n=sandbox.coachPlanNutrition();ok(n.avgCaloriesIn===1950&&n.proteinAvgG===168&&n.syncedAvgCaloriesIn===2400&&n.gapTypedMinusSyncedKcalIn===-450&&n.avgDailyDeficit===350,'typed eaten wins in the plan; synced value and gap kept; deficit recomputed vs synced burn (2300-1950)');
+  ok(sandbox.cronWkSet('1950','168','2500')===true,'burned calories can be typed too');
+  n=sandbox.coachPlanNutrition();ok(n.avgCaloriesOut===2500&&n.syncedAvgCaloriesOut===2300&&n.gapTypedMinusSyncedKcalOut===200&&n.avgDailyDeficit===550,'typed burn wins too and the deficit uses both typed numbers (2500-1950)');
+  // past weeks
+  ok(sandbox.cronWkSet('2200','150','2300',sandbox.cronWkKeyAgo(2))===true&&sandbox.cronWkSet('2100','','2250',sandbox.cronWkKeyAgo(3))===true,'earlier weeks can be filled in');
+  var hist=sandbox.coachPlanNutrition().typedWeeklyHistory;ok(hist.length===3&&hist[0].avgKcalIn===1950&&hist[1].avgKcalIn===2200&&hist[1].avgDeficit===100&&hist[2].avgKcalOut===2250,'the plan sees the weekly history newest first, with deficits');
+  var o=JSON.parse(store.get('cron_wk'));ok(Object.keys(o).length===3,'each week is stored under its own key');
+  // current = this week, else last week; older weeks never count as current
+  var o2=JSON.parse(store.get('cron_wk'));delete o2[sandbox.cronWkKeyAgo(0)];store.set('cron_wk',JSON.stringify(o2));
+  ok(sandbox.cronWkCurrent()===null,'with only 2- and 3-week-old entries nothing is current');
+  sandbox.cronWkSet('2050','','2400',sandbox.cronWkKeyAgo(1));ok(sandbox.cronWkCurrent().kcal===2050,'last week\'s entry counts when this week has none');
+  ok(sandbox.isBackupKey('cron_wk'),'cron_wk is included in export/import');
+  sandbox.cronWkSet('2000','','2300');var h=sandbox.cronWkHTML();ok(/Cronometer weekly averages/.test(h)&&/Health sync eaten/.test(h)&&/gap/.test(h)&&/Last week/.test(h)&&/This week/.test(h),'Fat-Loss card shows the week picker, typed values and gap vs sync');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
+// ---- copy-report button gives visible feedback ----
+(function(){
+  var btn={textContent:'Copy report'},done=null;
+  sandbox.coachResult='x';sandbox.navigator={clipboard:{writeText:function(){return {then:function(){return {then:function(f){f();}};}};}}};
+  var _t=sandbox.setTimeout;sandbox.setTimeout=function(f){done=f;};
+  sandbox.coachCopy(btn);ok(/Copied/.test(btn.textContent),'copy button shows Copied after a successful copy');
+  if(done)done();ok(btn.textContent==='Copy report','copy button label restores afterwards');
+  sandbox.setTimeout=_t;
+})();
 // ---- goal-plan coach: payload carries the five goals + weight loss; stubbed network ----
 (function(){
   var _s=new Map(store);store.clear();var _fetch=sandbox.fetch,_key=sandbox.coachKey,seen=null;
