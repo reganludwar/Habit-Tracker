@@ -2383,6 +2383,29 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   sandbox.fetch=_fetch;sandbox.coachKey=_key;sandbox.coachKind='workout';sandbox.coachBusy=false;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- weekly averages: weight and calories use the last 7 days, not one day ----
+(function(){
+  var _s=new Map(store);store.clear();
+  function day(n,o){var d=new Date();d.setDate(d.getDate()-n);store.set(sandbox.healthKeyForDate(d),JSON.stringify(o));}
+  day(0,{weightLb:192,dietKcal:1500,activeKcal:500,restKcal:1800});day(1,{weightLb:190,dietKcal:2000,activeKcal:500,restKcal:1800});day(2,{weightLb:188,dietKcal:2500,activeKcal:500,restKcal:1800});day(3,{dietKcal:2000,activeKcal:500,restKcal:1800});
+  day(20,{weightLb:200});
+  var w=sandbox.weekAvgWeightLb();ok(w&&Math.abs(w.avg-190)<1e-9&&w.n===3,'week average weight = mean of this week\'s weigh-ins, ignoring older ones');
+  sandbox.localStorage.setItem('wl_goal',JSON.stringify({startW:200,goalW:175,targetMs:Date.now()+100*864e5,startMs:Date.now()-30*864e5}));
+  var st=sandbox.wlStats();ok(st&&Math.abs(st.current-190)<1e-9,'weight-loss current weight is the 7-day average, not the latest reading');
+  var n=sandbox.coachPlanNutrition();ok(n&&/last 7 days/.test(n.window)&&n.daysLogged>=3,'plan nutrition uses the last 7 days when 3+ days are logged');
+  store.clear();day(0,{weightLb:185});var w2=sandbox.weekAvgWeightLb();ok(w2&&w2.avg===185,'a single weigh-in this week is its own average');
+  store.clear();day(10,{weightLb:183});var w3=sandbox.weekAvgWeightLb();ok(w3&&w3.avg===183&&w3.n===0,'no weigh-in this week falls back to the latest reading');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
+// ---- copy-report button gives visible feedback ----
+(function(){
+  var btn={textContent:'Copy report'},done=null;
+  sandbox.coachResult='x';sandbox.navigator={clipboard:{writeText:function(){return {then:function(){return {then:function(f){f();}};}};}}};
+  var _t=sandbox.setTimeout;sandbox.setTimeout=function(f){done=f;};
+  sandbox.coachCopy(btn);ok(/Copied/.test(btn.textContent),'copy button shows Copied after a successful copy');
+  if(done)done();ok(btn.textContent==='Copy report','copy button label restores afterwards');
+  sandbox.setTimeout=_t;
+})();
 // ---- goal-plan coach: payload carries the five goals + weight loss; stubbed network ----
 (function(){
   var _s=new Map(store);store.clear();var _fetch=sandbox.fetch,_key=sandbox.coachKey,seen=null;
