@@ -2397,6 +2397,22 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   store.clear();day(10,{weightLb:183});var w3=sandbox.weekAvgWeightLb();ok(w3&&w3.avg===183&&w3.n===0,'no weigh-in this week falls back to the latest reading');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- Cronometer weekly average typed by hand: stored, backed up, wins in the plan, gap shown ----
+(function(){
+  var _s=new Map(store);store.clear();
+  function day(n,o){var d=new Date();d.setDate(d.getDate()-n);store.set(sandbox.healthKeyForDate(d),JSON.stringify(o));}
+  day(1,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});day(2,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});day(3,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});
+  ok(sandbox.cronWkSet('abc','')===false&&sandbox.cronWkSet(100,'')===false&&sandbox.cronWkSet(2000,900)===false,'cron weekly average rejects junk, tiny and out-of-range values');
+  ok(sandbox.cronWkCurrent()===null&&sandbox.coachPlanNutrition().avgCaloriesIn===2400,'with nothing typed the plan uses the synced average');
+  ok(sandbox.cronWkSet('1950','168')===true,'a valid weekly average saves');
+  var c=sandbox.cronWkCurrent();ok(c&&c.kcal===1950&&c.prot===168,'the typed week is read back');
+  var n=sandbox.coachPlanNutrition();ok(n.avgCaloriesIn===1950&&n.proteinAvgG===168&&n.syncedAvgCaloriesIn===2400&&n.gapTypedMinusSyncedKcal===-450&&n.avgDailyDeficit===350,'typed numbers win in the plan; synced value and gap are kept; deficit recomputed (2300-1950)');
+  var o=JSON.parse(store.get('cron_wk'));var k=Object.keys(o)[0];o[k].ts=Date.now()-8*864e5;store.set('cron_wk',JSON.stringify(o));
+  ok(sandbox.cronWkCurrent()===null,'a typed average older than 7 days stops counting');
+  ok(sandbox.isBackupKey('cron_wk'),'cron_wk is included in export/import');
+  sandbox.cronWkSet('2000','');var h=sandbox.cronWkHTML(2400);ok(/Cronometer weekly average/.test(h)&&/gap/.test(h)&&/Synced 7-day avg: 2,400/.test(h),'Fat-Loss card row shows typed value, synced value and gap');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
 // ---- copy-report button gives visible feedback ----
 (function(){
   var btn={textContent:'Copy report'},done=null;
