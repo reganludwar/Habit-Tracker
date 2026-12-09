@@ -67,7 +67,7 @@ const restId=Array.from(intervals.keys()).pop();
 // deadline-based: simulate time passing by moving the deadline into the past, then tick once
 sandbox.woRestEndAt=Date.now()-500;tick(restId,1);
 ok(sandbox.woRestRemain<=0,'rest reaches 0 once the deadline passes');
-ok(sandbox.document.getElementById('woRest').style.display==='none','rest overlay hidden at end');
+ok(sandbox.woRestTimer==null,'rest timer stops at the end');
 
 // ---- rest timer: save add/remove-time changes to the template ----
 sandbox.woResetTmpl('mon');
@@ -89,18 +89,27 @@ var wsi=rex.sets.findIndex(function(s){return s.tag==='W'&&s.rest>0;});
 if(wsi>=0){var _wbWarm=sandbox.woNormTmpl(sandbox.woEffTemplate('mon')).ex[0].warmRest;sandbox.woLogSet(0,wsi);sandbox.woRestAdd(30);sandbox.woRestSaveTmpl();ok(sandbox.woNormTmpl(sandbox.woEffTemplate('mon')).ex[0].warmRest===_wbWarm+30,'a warmup-set rest change saves to the template warmRest');}
 sandbox.woRestEnd();
 
-// ---- rest timer: minimize keeps it running, expand restores the full view ----
+// ---- rest timer: inline dock (no full-screen page), follows you across pages, dings at zero ----
+var _vm0=sandbox.viewMode;sandbox.viewMode='workout';sandbox.woPage=0;sandbox.woDockFlashUntil=0;
 rex.sets[rsi].done=false;sandbox.woLogSet(0,rsi);
-ok(sandbox.document.getElementById('woRest').style.display==='flex'&&sandbox.woRestTimer!=null,'rest overlay shown + timer running on start');
-sandbox.woRestMinimize();
-ok(sandbox.woRestMin===true&&sandbox.document.getElementById('woRest').style.display==='none'&&sandbox.document.getElementById('woRestMini').style.display==='flex','minimize hides the full timer and shows the floating pill');
-ok(sandbox.woRestTimer!=null,'timer keeps running while minimized');
-sandbox.woRestPaint();ok(sandbox.document.getElementById('woRestMiniTime').textContent.length>0,'the mini pill shows the live countdown');
-sandbox.woRestExpand();
-ok(sandbox.woRestMin===false&&sandbox.document.getElementById('woRest').style.display==='flex'&&sandbox.document.getElementById('woRestMini').style.display==='none','expand restores the full timer');
-// minimized timer still dings + clears at zero
-sandbox.woRestMinimize();sandbox.woRestEndAt=Date.now()-500;tick(sandbox.woRestTimer,1);
-ok(sandbox.woRestTimer==null&&sandbox.document.getElementById('woRestMini').style.display==='none'&&sandbox.woRestMin===false,'a minimized rest ends + hides the pill when it reaches zero');
+var _dk=sandbox.document.getElementById('woDock'),_dt=sandbox.document.getElementById('woDockT');
+ok(sandbox.woRestTimer!=null&&_dk.style.display==='flex'&&/woRestCount/.test(_dt.innerHTML)&&/Skip/.test(_dt.innerHTML)&&/\+30/.test(_dt.innerHTML),'ticking a set starts the timer in the bottom dock (countdown, -30/+30, Skip)');
+sandbox.woPage=sandbox.woSession.exercises.length;sandbox.woDockPaint();
+ok(/woRestCount/.test(_dt.innerHTML)&&_dk.style.display==='flex','the running timer follows you to the last page');
+sandbox.woPage=0;sandbox.woDockPaint();
+sandbox.woRestEndAt=Date.now()-500;tick(sandbox.woRestTimer,1);
+ok(sandbox.woRestTimer==null&&/Rest over/.test(_dt.innerHTML),'at zero the timer clears and the dock says Rest over');
+sandbox.woDockFlashUntil=0;rex.sets[rsi].done=false;sandbox.woDockPaint();
+ok(/Start /.test(_dt.innerHTML)&&!/woRestCount/.test(_dt.innerHTML),'idle dock offers a tap-to-start rest for the next set');
+sandbox.woDockStart();ok(sandbox.woRestTimer!=null&&/woRestCount/.test(_dt.innerHTML),'tapping Start runs the timer');
+sandbox.woRestEnd();ok(sandbox.woRestTimer==null&&sandbox.woDockFlashUntil===0,'Skip stops the timer without the Rest over flash');
+(function(){var cap=[],_st=sandbox.setTimeout,_b=sandbox.beep,beeps=0;sandbox.setTimeout=function(f){cap.push(f);return 0;};sandbox.beep=function(){beeps++;};
+  sandbox.woStartRest(60,'Ex','Next',null,0,0);sandbox._woRestBeepPlayed=false;sandbox.woRestEndAt=Date.now()-500;tick(sandbox.woRestTimer,1);cap.forEach(function(f){f();});
+  ok(beeps===1,'ding: exactly one end-of-rest tone when the countdown reaches zero');
+  beeps=0;cap.length=0;sandbox.woStartRest(60,'Ex','Next',null,0,0);sandbox.woRestEnd();cap.forEach(function(f){f();});
+  ok(beeps===0,'no ding when the rest is skipped');
+  sandbox.setTimeout=_st;sandbox.beep=_b;sandbox.woDockFlashUntil=0;})();
+sandbox.viewMode=_vm0;
 sandbox.woResetTmpl('mon');sandbox.woSession=s;  // restore the original Monday session for the finish test below
 
 // progression nudge: finish both working sets at top of range (15)
@@ -156,13 +165,19 @@ ok(pull.sets[2].mobility==null,'last working set has no rest mobility');
 ok(sandbox.woMobName('m7')==='Thread the Needle','woMobName resolves mobility id');
 sandbox.woLogSet(0,1);
 ok(sandbox.woRestCtx&&sandbox.woRestCtx.ei===0&&sandbox.woRestCtx.si===1,'rest ctx points at the logged set');
-ok(sandbox.document.getElementById('woRestEx').textContent==='Thread the Needle','rest overlay shows queued mobility');
-sandbox.woRestSwap();sandbox.woMobPick('m0');
-ok(pull.sets[1].mobility==='m0','live swap updated set mobility -> m0');
-ok(sandbox.document.getElementById('woRestEx').textContent==='Neck CARs','overlay repainted after swap');
-sandbox.woRestSkipMob();
-ok(pull.sets[1].mobility===null,'skip mobility cleared it');
-ok(sandbox.document.getElementById('woRestEx').textContent==='Rest','overlay falls back to plain Rest');
+sandbox.viewMode='workout';sandbox.woPage=0;sandbox.woDockPaint();
+var dm=sandbox.document.getElementById('woDockM');
+ok(/Thread the Needle/.test(dm.innerHTML)&&dm.style.display==='flex','the dock shows the next mobility drill with a checkbox');
+sandbox.woMobSwap(0,1);sandbox.woMobPick('m0');
+ok(pull.sets[1].mobility==='m0'&&/Neck CARs/.test(dm.innerHTML),'swapping the drill changes it and repaints the dock');
+pull.sets[2].mobility='m7';
+sandbox.woMobTick(0,1);
+ok(pull.sets[1].mobDone===true&&/Thread the Needle/.test(dm.innerHTML)&&!/Neck CARs/.test(dm.innerHTML),'ticking a drill moves the line on to the next drill');
+ok(JSON.parse(sandbox.localStorage.getItem(sandbox.woKeyForDow(3))).exercises[0].sets[1].mobDone===true,'the ticked drill is saved with the session');
+sandbox.woMobTick(0,2);ok(/Mobility done/.test(dm.innerHTML)&&/wo-mob-chk on/.test(dm.innerHTML),'all drills ticked shows Mobility done');
+sandbox.woMobUntick(0);ok(pull.sets[2].mobDone===false&&/Thread the Needle/.test(dm.innerHTML),'tapping the done box brings the last drill back');
+sandbox.woPage=sandbox.woSession.exercises.length;sandbox.woDockPaint();ok(dm.style.display==='none','no mobility row on the last page');
+pull.sets[2].mobility=null;sandbox.woPage=0;sandbox.viewMode='day';
 sandbox.woRestEnd();
 sandbox.woOpenEditor();
 ok(sandbox.woEditing===true&&!!sandbox.woEditTmpl,'editor opened');
@@ -221,7 +236,7 @@ ok(sandbox.woSession.exercises[0].sets[1].mobility===null,'backfill: explicit nu
 // rendered line present for a mobility set
 sandbox.localStorage.removeItem(mk);sandbox.woSession=null;sandbox.renderWorkout();
 const html2=sandbox.document.getElementById('root').innerHTML;
-ok(/Mobility: Couch Stretch/.test(html2)||/Mobility:/.test(html2),'workout page renders Mobility line');
+ok(!/wo-mob-line/.test(html2),'the set list no longer prints the mobility line (the dock shows the drill)');
 // the instructional intro is gone; the action row (Load another day / Edit / Reset) moved to the foot
 ok(!/ramp-up phase/.test(html2)&&!/swipe a set to log/.test(html2),'workout page drops the instructional intro comment');
 ok(/wo-edit-foot/.test(html2)&&/Load another day/.test(html2)&&/woResetDay\(\)/.test(html2),'the Load another day / Edit / Reset row renders at the foot of the workout page');
@@ -1008,15 +1023,18 @@ sandbox.woEditing=false;sandbox.woToggleRestMob();
 ok(sandbox.woRestMobOff()===true,'woToggleRestMob disables in-rest mobility globally');
 // with it off, a rest whose set has a mobility drill still paints the plain timer
 sandbox.woSession={exercises:[{name:'DB Bench Press',sets:[{mobility:'m2'}]}]};sandbox.woRestCtx={ei:0,si:0};
-var _rmThrew=false;try{sandbox.woRestPaintMob();}catch(e){_rmThrew=true;}
-ok(!_rmThrew&&sandbox.document.getElementById('woRestEx').textContent==='Rest'&&sandbox.document.getElementById('woRestSwap').style.display==='none','mobility off: rest shows the plain timer, no drill or swap');
+sandbox.viewMode='workout';sandbox.woPage=0;sandbox.woEditing=false;sandbox.woDockPaint();
+ok(sandbox.document.getElementById('woDockM').style.display==='none','mobility off: the dock shows no drill');
+var _mo=sandbox.woRestMobOff;sandbox.woRestMobOff=function(){return false;};sandbox.woDockPaint();var _onShown=sandbox.document.getElementById('woDockM').style.display==='flex';sandbox.woRestMobOff=_mo;
+ok(_onShown,'mobility on: the same exercise shows its drill in the dock');sandbox.viewMode='day';
 sandbox.woToggleRestMob();
 ok(sandbox.woRestMobOff()===false,'toggling again re-enables in-rest mobility');
-// the card's "Mobility: ..." preview line under the rest divider is ALSO gated by the setting (bugfix)
-sandbox.viewDow=3;sandbox.weekOffset=0;sandbox.woEditing=false;sandbox.localStorage.removeItem(sandbox.woKeyForDow(3));sandbox.woSession=null;sandbox.renderWorkout();
-ok(/Mobility:/.test(sandbox.document.getElementById('root').innerHTML),'with in-rest mobility on, the workout card shows the Mobility preview line');
+// the dock's mobility row is gated by the same setting when the page is really rendered
+sandbox.viewMode='workout';sandbox.viewDow=3;sandbox.weekOffset=0;sandbox.woEditing=false;sandbox.woPage=0;sandbox.localStorage.removeItem(sandbox.woKeyForDow(3));sandbox.woSession=null;sandbox.renderWorkout();
+ok(sandbox.document.getElementById('woDockM').style.display==='flex'&&/wo-mob-chk/.test(sandbox.document.getElementById('woDockM').innerHTML),'with in-rest mobility on, a rendered workout page shows the mobility row in the dock');
 sandbox.woToggleRestMob();sandbox.woSession=null;sandbox.renderWorkout();
-ok(!/Mobility:/.test(sandbox.document.getElementById('root').innerHTML),'with in-rest mobility off, the workout card hides the Mobility preview line too');
+ok(sandbox.document.getElementById('woDockM').style.display==='none','with in-rest mobility off, the dock hides the mobility row');
+sandbox.viewMode='day';
 sandbox.localStorage.removeItem('wo_rest_mob_off');sandbox.localStorage.removeItem(sandbox.woKeyForDow(3));sandbox.woSession=null;
 // the workout editor exposes the global toggle
 sandbox.woEditTmpl=sandbox.woNormTmpl(sandbox.woEffTemplate('mon'));sandbox.viewDow=1;sandbox.weekOffset=0;sandbox.woEditing=true;sandbox.renderWorkout();
