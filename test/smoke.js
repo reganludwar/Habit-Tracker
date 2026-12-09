@@ -2495,6 +2495,15 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   ok(/wo-finish/.test(lastHtml)&&/woNotes/.test(lastHtml)&&/coach-btn/.test(lastHtml)&&/woTextBtn/.test(lastHtml)&&/woThemeBtn/.test(lastHtml)&&/wo-toggle/.test(lastHtml)&&/woOpenSplitSheet/.test(lastHtml),'last page holds Finish, notes, Coach, text size, Light/Dark, the mobility switch and Load/Edit/Reset');
   ok(!/wo-finish/.test(root.slice(0,root.indexOf('wo-page wo-page-last'))),'Finish lives only on the last page');
   ok(calls.length&&calls[calls.length-1][0]==='wo-paged'&&calls[calls.length-1][1]===true,'paged mode is switched on for the workout pager');
+  ok(/body\.wo-paged #backupNag\{display:none!important\}/.test(html),'the backup reminder is hidden under the pager (it no longer crowds the tab bar)');
+  store.set('tr_1999_1_1',JSON.stringify({mob:1}));store.delete('backup_snooze');store.delete('last_backup');
+  sandbox.renderWorkout();var r2=sandbox.document.getElementById('root').innerHTML,lp2=r2.slice(r2.indexOf('wo-page wo-page-last'));
+  ok(/id="woBackupNag"/.test(lp2)&&/No backup yet/.test(lp2)&&!/woBackupNag/.test(r2.slice(0,r2.indexOf('wo-page wo-page-last'))),'a due backup reminder shows on the last page only');
+  store.set('backup_snooze',String(Date.now()));sandbox.renderWorkout();
+  ok(!/woBackupNag/.test(sandbox.document.getElementById('root').innerHTML),'snoozing the reminder removes it from the last page');
+  ok(html.indexOf('id="woDockM"')>0&&html.indexOf('id="woDockM"')<html.indexOf('id="woDockT"'),'the dock lists mobility above the timer');
+  ok(/\.wo-dock-t\{--dt-bg:#DCDDE3/.test(html)&&/data-theme="light"\] \.wo-dock-t\{--dt-bg/.test(html),'the timer is a light-gray bar on dark and a dark bar on light theme');
+  ok(!/wo-rest-next/.test(sandbox.document.getElementById('woDockT').innerHTML),'the running timer row has no cramped next-label');
   sandbox.woPage=2;sandbox.woLogSet(0,1);
   ok(sandbox.woPage===2&&sandbox.document.getElementById('woPager').scrollTop===2*260,'the page on screen is restored after a set is ticked (re-render)');
   var pg=sandbox.document.getElementById('woPager');pg.clientHeight=260;pg.scrollTop=260*3;sandbox.woPagerScroll();
