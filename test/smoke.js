@@ -1544,8 +1544,9 @@ sandbox.closeSheet&&sandbox.closeSheet();
   sandbox.state={};sandbox.cardioDetOpen='';sandbox.renderCardioSheet();
   var _csheet=sandbox.document.getElementById('shtBody').innerHTML;
   ok(/Incline Walk/.test(_csheet)&&/Zone 2/.test(_csheet)&&/HIIT/.test(_csheet)&&/Zone 5/.test(_csheet)&&/Outdoor/.test(_csheet),'the cardio logger shows Incline Walk (Zone 2), Run (Outdoor), and HIIT (Zone 5)');
-  ok(!/Bike/.test(_csheet)&&!/Sprints/.test(_csheet)&&!/Treadmill<\/div>/.test(_csheet),'the retired Bike / Sprints / treadmill-run options are no longer shown');
-  ok(sandbox.CARDIO_SHEET.length===3,'the logger set has exactly three types');
+  ok(/Sprint Intervals/.test(_csheet)&&/8s on \/ 12s off/.test(_csheet),'the logger offers Sprint Intervals (8s on / 12s off)');
+  ok(!/Bike/.test(_csheet)&&!/>Sprints</.test(_csheet)&&!/Treadmill<\/div>/.test(_csheet),'the retired Bike / Sprints / treadmill-run options are no longer shown');
+  ok(sandbox.CARDIO_SHEET.length===4&&sandbox.CARDIO_SHEET[3]==='c_sint','the logger set is the three sessions plus Sprint Intervals');
   // retired types still count for old logs (so history is preserved), and incline is still treadmill
   ok(sandbox.cardioDoneOn({c_bike:true})===true&&sandbox.cardioIsTreadmill('c_incl')===true,'retired types still count and Incline Walk is still treated as a treadmill type');
   store.clear();_snap.forEach(function(v,k){store.set(k,v);});
@@ -2422,6 +2423,35 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- copy-report button gives visible feedback ----
+// ---- Sprint Intervals: 8s on / 12s off, logged as cardio, 3x/week goal, counts as a vigorous burst ----
+(function(){
+  var _snap=new Map(store);store.clear();sandbox.state={};sandbox.cardioDetOpen='';
+  ok(sandbox.SPRINT.week===3&&sandbox.SPRINT.workSec===8&&sandbox.SPRINT.restSec===12&&sandbox.SPRINT.roundsMin===10&&sandbox.SPRINT.roundsMax===20,'protocol constants: 3x/week, 8s on, 12s off, 10-20 rounds');
+  ok(sandbox.cardioDoneOn({c_sint:true})===true,'a sprint session counts as cardio done for the day');
+  sandbox.toggleCardioOpt('c_sint');sandbox.toggleCardioDet('c_sint');
+  var h=sandbox.document.getElementById('shtBody').innerHTML;
+  ok(/ALL-OUT/.test(h)&&/Rounds done/.test(h)&&/Treadmill/.test(h)&&/Bike/.test(h),'details form shows the protocol, rounds and equipment');
+  ok(!/Zone 2 minutes/.test(h),'sprint form does not ask for Zone 2 minutes');
+  sandbox.sprintEquip('Bike');ok(sandbox.state.cdt_c_sint.equip==='Bike'&&/spin light/.test(sandbox.document.getElementById('shtBody').innerHTML),'picking Bike stores it and shows the bike cue');
+  sandbox.sprintEquip('Bike');ok(sandbox.state.cdt_c_sint.equip===undefined,'tapping the same equipment again clears it');
+  sandbox.sprintEquip('Treadmill');sandbox.state.cdt_c_sint.rounds=12;sandbox.save();
+  ok(sandbox.cardioDetSummary('c_sint')==='12 \u00d7 8s sprints \u00b7 Treadmill','summary shows rounds and equipment');
+  ok(sandbox.sprintOn(sandbox.state)===1&&sandbox.sprintOn({})===0&&sandbox.sprintOn(null)===0,'sprintOn is 1 only for a logged session');
+  ok(sandbox.sprintWeek()>=1&&sandbox.weekStats().sint>=1,'week count and weekStats see the session');
+  var vw=sandbox.snkVigWeek();ok(vw>=1&&sandbox.snkVigToday()>=1,'a sprint session counts as one vigorous burst (week and today)');
+  ok(sandbox.snackWeekAgg().vig===vw,'weekly rollup agrees with the burst meter');
+  var cs=sandbox.coachSnacks();ok(cs.weekSprintSessions>=1&&cs.sprintWeeklyTarget===3&&cs.weekVigorousBursts===vw,'coach snack summary reports sprint sessions');
+  var cc=sandbox.coachCardio({start:Date.now()-86400000,end:Date.now()+86400000}).filter(function(e){return /Sprint/.test(e.type);})[0];
+  ok(cc&&cc.sprintRounds===12&&cc.equipment==='Treadmill','coach cardio history carries rounds and equipment');
+  var sc=sandbox.coachPlanScorecard().sprints;ok(sc&&sc.sessionsPerWeek===3&&sc.sprintSec===8&&sc.restSec===12&&sc.roundsPerSession==='10-20'&&sc.countsAsVigorousBurst===true,'plan scorecard carries the sprint protocol');
+  ok(/dailyScorecard\.sprints/.test(sandbox.COACH_PLAN_SYSTEM)&&/sprint intervals per week/.test(sandbox.COACH_PLAN_SYSTEM),'plan prompt asks for sprint intervals in the rhythm and scorecard');
+  // equipment carries over to the next session, like the other detail fields
+  (function(){var y=new Date();y.setDate(y.getDate()-3);store.set('tr_'+y.getFullYear()+'_'+(y.getMonth()+1)+'_'+y.getDate(),JSON.stringify({c_sint:true,cdt_c_sint:{rounds:14,equip:'Bike'}}));
+    var prev=sandbox.lastCardioDet('c_sint');ok(prev&&prev.rounds===14&&prev.equip==='Bike','next session starts from the last one: rounds and equipment carry over');})();
+  // a day with none logged does not count
+  sandbox.state={};ok(sandbox.snkVigToday()===0,'no sprint logged, no burst today');
+  store.clear();_snap.forEach(function(v,k){store.set(k,v);});
+})();
 (function(){
   var btn={textContent:'Copy report'},done=null;
   sandbox.coachResult='x';sandbox.navigator={clipboard:{writeText:function(){return {then:function(){return {then:function(f){f();}};}};}}};
