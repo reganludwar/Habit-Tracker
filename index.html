@@ -659,6 +659,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wo-edit-foot{margin-top:24px;margin-bottom:10px}
 /* paged workout: pager fills the space between header and tab bar; each page is exactly that tall */
 body.wo-paged{overflow:hidden;padding-bottom:0}
+body.wo-paged #backupNag{display:none!important}
 body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{display:none}
 .wo-pager{height:var(--wo-ph,70vh);overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .wo-pager::-webkit-scrollbar{display:none}
@@ -670,7 +671,16 @@ body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{dis
 /* dock: shared rest timer + the mobility drill, floating above the tab bar on every exercise page */
 .wo-dock{position:fixed;left:50%;transform:translateX(-50%);width:min(434px,93vw);z-index:110;display:none;flex-direction:column;gap:6px}
 .wo-dock-t,.wo-dock-m{display:none;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-radius:16px;background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--glassbd)}
-.wo-dock .wo-rest-count{font-size:1.75rem;margin:0;text-align:left;min-width:4.4ch}
+.wo-dock-t{--dt-bg:#DCDDE3;--dt-fg:#14151A;--dt-sub:#4A4B55;--dt-btn:#FFFFFF;--dt-bd:#B4B5BD;--dt-skip:#14151A;--dt-skipfg:#FFFFFF;--dt-go:#17703F;background:var(--dt-bg);border-color:var(--dt-bd);color:var(--dt-fg);min-height:56px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+:root[data-theme="light"] .wo-dock-t{--dt-bg:#2B2C34;--dt-fg:#FFFFFF;--dt-sub:#C4C5CE;--dt-btn:#3E3F49;--dt-bd:#2B2C34;--dt-skip:#FFFFFF;--dt-skipfg:#14151A;--dt-go:#7FE0A8}
+.wo-dock-t .wo-rest-count{color:var(--dt-fg)}.wo-dock-t .wo-rest-count.ending{color:#C0392B}
+:root[data-theme="light"] .wo-dock-t .wo-rest-count.ending{color:#FF8A7A}
+.wo-dock-t .wo-dock-btns span{background:var(--dt-btn);color:var(--dt-fg);border-color:var(--dt-bd)}
+.wo-dock-t .wo-dock-btns span.skip{background:var(--dt-skip);color:var(--dt-skipfg);border-color:var(--dt-skip)}
+.wo-dock-t .wo-dock-idle{color:var(--dt-sub)}.wo-dock-t .wo-dock-idle b{color:var(--dt-fg)}
+.wo-dock-t .wo-dock-go{color:var(--dt-go)}
+.wo-dock-t .wo-rest-save{background:transparent;color:var(--dt-fg);border-color:var(--dt-bd)}
+.wo-dock .wo-rest-count{font-size:2rem;margin:0;text-align:left;min-width:4.4ch}
 .wo-dock-meta{flex:1;min-width:0}
 .wo-dock .wo-rest-next{text-align:left;font-size:0.6875rem;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wo-dock .wo-rest-save{margin:2px 0 0;max-width:none;padding:3px 8px;font-size:0.6875rem;text-align:left;border-radius:8px}
@@ -1208,7 +1218,7 @@ body{background:var(--bgimg);background-attachment:fixed;padding-bottom:calc(var
   <div class="st-done-sub" id="tsDoneSub">--</div>
   <button class="st-done-btn" onclick="tsTestDone()">Done</button>
 </div>
-<div class="wo-dock" id="woDock"><div class="wo-dock-t" id="woDockT"></div><div class="wo-dock-m" id="woDockM"></div></div>
+<div class="wo-dock" id="woDock"><div class="wo-dock-m" id="woDockM"></div><div class="wo-dock-t" id="woDockT"></div></div>
 <div class="st-timer" id="woStop" style="display:none">
   <div class="st-timer-hdr">
     <div class="st-timer-close" onclick="woStopCancel()">&#215; CANCEL</div>
@@ -2373,8 +2383,10 @@ function fallbackDownload(blob,fname){try{var url=URL.createObjectURL(blob);var 
 function daysSince(ms){return ms?Math.floor((Date.now()-ms)/86400000):Infinity;}
 function lastBackupMs(){try{return +localStorage.getItem('last_backup')||0;}catch(e){return 0;}}
 function hasUserData(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf('tr_')===0||k.indexOf('wo_')===0))return true;}}catch(e){}return false;}
-function updateBackupNag(){var el=document.getElementById('backupNag');if(!el)return;var lb=lastBackupMs(),sn=0;try{sn=+localStorage.getItem('backup_snooze')||0;}catch(e){}var due=hasUserData()&&daysSince(sn)>=3&&(lb?daysSince(lb)>=7:true);if(!due){el.style.display='none';el.innerHTML='';return;}var d=daysSince(lb);var txt=lb?('Last backup '+d+' day'+(d!==1?'s':'')+' ago'):'No backup yet — your data lives only on this device';el.style.display='';el.innerHTML='<span onclick="exportData()">&#9888;&#65039; '+txt+' &middot; <b>Export now</b></span><span class="bn-x" onclick="snoozeBackup()">&#215;</span>';}
-function snoozeBackup(){try{localStorage.setItem('backup_snooze',''+Date.now());}catch(e){}updateBackupNag();}
+/* The "no backup yet" reminder text, or '' when not due. Shown under the page normally; on the workout it moves to the last page. */
+function backupNagHTML(){var lb=lastBackupMs(),sn=0;try{sn=+localStorage.getItem('backup_snooze')||0;}catch(e){}var due=hasUserData()&&daysSince(sn)>=3&&(lb?daysSince(lb)>=7:true);if(!due)return '';var d=daysSince(lb);var txt=lb?('Last backup '+d+' day'+(d!==1?'s':'')+' ago'):'No backup yet — your data lives only on this device';return '<span onclick="exportData()">&#9888;&#65039; '+txt+' &middot; <b>Export now</b></span><span class="bn-x" onclick="snoozeBackup()">&#215;</span>';}
+function updateBackupNag(){var el=document.getElementById('backupNag');if(!el)return;var h=backupNagHTML();if(!h){el.style.display='none';el.innerHTML='';return;}el.style.display='';el.innerHTML=h;}
+function snoozeBackup(){try{localStorage.setItem('backup_snooze',''+Date.now());}catch(e){}updateBackupNag();if(viewMode==='workout'&&document.getElementById('woPager'))renderWorkout();}
 function backupEntryCount(){var n=0;try{for(var i=0;i<localStorage.length;i++){if(isBackupKey(localStorage.key(i)))n++;}}catch(e){}return n;}
 function checkPersisted(cb){try{if(typeof navigator!=='undefined'&&navigator.storage&&navigator.storage.persisted){navigator.storage.persisted().then(function(p){cb(!!p);}).catch(function(){cb(null);});return;}}catch(e){}cb(null);}
 function requestPersist(cb){try{if(typeof navigator!=='undefined'&&navigator.storage&&navigator.storage.persist){navigator.storage.persist().then(function(p){if(cb)cb(!!p);}).catch(function(){if(cb)cb(null);});return;}}catch(e){}if(cb)cb(null);}
@@ -3311,6 +3323,7 @@ function _renderWorkout(){
   last+='</div>';
   last+='<div class="wo-pref-row"><div class="wo-pref-lbl">Mobility drills during rest<span class="wo-pref-sub">Applies to every workout</span></div><div class="wo-toggle'+(!woRestMobOff()?' on':'')+'" onclick="woToggleRestMob()"><div class="wo-toggle-knob"></div></div></div>';
   last+=woLastSettingsHTML();
+  var _bn=backupNagHTML();if(_bn)last+='<div class="backup-nag" id="woBackupNag">'+_bn+'</div>';
   last+='<div class="wo-edit-link wo-edit-foot"><span onclick="woOpenSplitSheet()">&#8646; Load another day</span><span onclick="woOpenEditor()">&#9881; Edit</span><span onclick="woResetDay()">&#8635; Reset</span></div>';
   last+='<div class="coach-row wo-coach-foot"><button class="coach-btn" onclick="openCoach()">&#10024; AI Coach</button></div>';
   pg+='<section class="wo-page wo-page-last"><div class="wo-pg-mark"><span>Finish</span><span>'+(nEx+1)+' / '+(nEx+1)+'</span></div>'+last+'</section>';
@@ -3477,7 +3490,7 @@ function woDockMobHTML(ei){var ms=woMobState(ei);if(!ms.any)return '';var ex=woS
 function woDockPaint(){var d=document.getElementById('woDock');if(!d)return;var pg=document.getElementById('woPager');
   if(!pg||!woSession||viewMode!=='workout'||woEditing){d.style.display='none';return;}
   var nEx=woSession.exercises.length,onEx=woPage<nEx,running=woRestTimer!=null,flash=!running&&Date.now()<woDockFlashUntil,th='',mh='';
-  if(running)th='<div class="wo-rest-count" id="woRestCount">0:00</div><div class="wo-dock-meta"><div class="wo-rest-next">'+esc(woRestNextLbl)+'</div><div class="wo-rest-save" id="woRestSave" style="display:none" onclick="woRestSaveTmpl()">Save rest to template</div></div><div class="wo-dock-btns"><span onclick="woRestAdd(-30)">&minus;30</span><span onclick="woRestAdd(30)">+30</span><span class="skip" onclick="woRestEnd()">Skip</span></div>';
+  if(running)th='<div class="wo-rest-count" id="woRestCount">0:00</div><div class="wo-dock-meta"><div class="wo-rest-save" id="woRestSave" style="display:none" onclick="woRestSaveTmpl()">Save rest to template</div></div><div class="wo-dock-btns"><span onclick="woRestAdd(-30)">&minus;30</span><span onclick="woRestAdd(30)">+30</span><span class="skip" onclick="woRestEnd()">Skip</span></div>';
   else if(flash)th='<div class="wo-dock-go">Rest over &middot; go</div>';
   else if(onEx){var nr=woNextRest(woPage);if(nr)th='<div class="wo-dock-idle" onclick="woDockStart()"><span>Rest timer</span><b>Start '+fmtMMSSVal(nr.rest)+'</b></div>';}
   if(onEx&&!woRestMobOff())mh=woDockMobHTML(woPage);
