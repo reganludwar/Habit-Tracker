@@ -2503,6 +2503,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   ok(!/woBackupNag/.test(sandbox.document.getElementById('root').innerHTML),'snoozing the reminder removes it from the last page');
   ok(html.indexOf('id="woDockM"')>0&&html.indexOf('id="woDockM"')<html.indexOf('id="woDockT"'),'the dock lists mobility above the timer');
   ok(/\.wo-dock-t\{--dt-bg:#DCDDE3/.test(html)&&/data-theme="light"\] \.wo-dock-t\{--dt-bg/.test(html),'the timer is a light-gray bar on dark and a dark bar on light theme');
+  ok(/body::after\{content:'';position:fixed;[^}]*z-index:105;pointer-events:none/.test(html),'a blur-fade scrim sits under the tab bar (below the timer dock, never blocks taps)');
   ok(!/wo-rest-next/.test(sandbox.document.getElementById('woDockT').innerHTML),'the running timer row has no cramped next-label');
   sandbox.woPage=2;sandbox.woLogSet(0,1);
   ok(sandbox.woPage===2&&sandbox.document.getElementById('woPager').scrollTop===2*260,'the page on screen is restored after a set is ticked (re-render)');
