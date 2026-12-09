@@ -669,6 +669,16 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wo-mob-line{font-size:0.8125rem;color:var(--green);text-align:center;padding:5px 16px 7px;letter-spacing:.03em;border-bottom:1px solid var(--border);background:rgba(77,184,133,.04)}
 .wo-edit-link{margin:14px 16px 0;display:flex;gap:8px;justify-content:center}
 .wo-edit-foot{margin-top:24px;margin-bottom:10px}
+/* paged workout: pager fills the space between header and tab bar; each page is exactly that tall */
+body.wo-paged{overflow:hidden;padding-bottom:0}
+body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{display:none}
+.wo-pager{height:var(--wo-ph,70vh);overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.wo-pager::-webkit-scrollbar{display:none}
+.wo-page{height:var(--wo-ph,70vh);scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding-bottom:12px;scrollbar-width:none}
+.wo-page::-webkit-scrollbar{display:none}
+.wo-pg-mark{display:flex;justify-content:space-between;margin:10px 18px 0;font-size:0.6875rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.wo-page .wo-ex{margin-top:6px}
+.wo-page-last .settings-wrap{margin-top:18px}
 .wo-edit-link span{font-size:0.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
   cursor:pointer;border:1px solid var(--border);padding:9px 18px;-webkit-user-select:none;user-select:none}
 .wo-pref-row{margin:22px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -1427,7 +1437,7 @@ function activityBounds(){var firstAny=null,firstWo=null;try{for(var i=0;i<local
 function mobStreak(){var d=new Date();var t=loadStateForDate(d);if(!(t['mob']>=1))d.setDate(d.getDate()-1);var n=0;for(var i=0;i<400;i++){var st0=loadStateForDate(d);if(st0['mob']>=1){n++;d.setDate(d.getDate()-1);}else break;}return n;}
 function floorBar(v,fl,cl){var p=pct(v,cl),fp=Math.round(fl/cl*100),met=v>=fl;return '<div class="wbar" style="position:relative"><div class="wbar-fill'+(met?' ok':'')+'" style="width:'+p+'%"></div><div style="position:absolute;top:-3px;bottom:-3px;left:'+fp+'%;width:2px;background:var(--text);opacity:.55"></div></div>';}
 function jumpToDay(d){viewDow=d;loadState();render();window.scrollTo(0,0);}
-function setView(m){viewMode=m;document.getElementById('tabDay').className='vtab'+(m==='day'?' active':'');document.getElementById('tabWeek').className='vtab'+(m==='week'?' active':'');document.getElementById('tabStretch').className='vtab'+(m==='stretch'?' active':'');document.getElementById('tabTest').className='vtab'+(m==='test'?' active':'');document.getElementById('tabWorkout').className='vtab'+(m==='workout'?' active':'');document.getElementById('tabGoals').className='vtab'+(m==='goals'?' active':'');document.getElementById('goalsHdr').style.display=m==='goals'?'':'none';document.getElementById('dayHdr').style.display=m==='day'?'':'none';document.getElementById('weekHdr').style.display=m==='week'?'':'none';document.getElementById('snacksHdr').style.display=m==='snacks'?'':'none';document.getElementById('stretchHdr').style.display=m==='stretch'?'':'none';document.getElementById('testHdr').style.display=m==='test'?'':'none';document.getElementById('workoutHdr').style.display=m==='workout'?'':'none';document.getElementById('hdrPb').style.display=(m==='week')?'':'none';document.getElementById('resetWrap').style.display=m==='day'?'':'none';render();window.scrollTo(0,0);}
+function setView(m){viewMode=m;if(m!=='workout')woPagedOn(false);document.getElementById('tabDay').className='vtab'+(m==='day'?' active':'');document.getElementById('tabWeek').className='vtab'+(m==='week'?' active':'');document.getElementById('tabStretch').className='vtab'+(m==='stretch'?' active':'');document.getElementById('tabTest').className='vtab'+(m==='test'?' active':'');document.getElementById('tabWorkout').className='vtab'+(m==='workout'?' active':'');document.getElementById('tabGoals').className='vtab'+(m==='goals'?' active':'');document.getElementById('goalsHdr').style.display=m==='goals'?'':'none';document.getElementById('dayHdr').style.display=m==='day'?'':'none';document.getElementById('weekHdr').style.display=m==='week'?'':'none';document.getElementById('snacksHdr').style.display=m==='snacks'?'':'none';document.getElementById('stretchHdr').style.display=m==='stretch'?'':'none';document.getElementById('testHdr').style.display=m==='test'?'':'none';document.getElementById('workoutHdr').style.display=m==='workout'?'':'none';document.getElementById('hdrPb').style.display=(m==='week')?'':'none';document.getElementById('resetWrap').style.display=m==='day'?'':'none';render();window.scrollTo(0,0);}
 var state={};
 function loadState(){try{var r=localStorage.getItem(storeKeyForDow(viewDow));state=r?JSON.parse(r):{};}catch(e){state={};}}
 function loadStateForDow(d){try{var r=localStorage.getItem(storeKeyForDow(d));return r?JSON.parse(r):{};}catch(e){return{};}}
@@ -3274,7 +3284,17 @@ function woExHTML(ex,ei){
   h+=woCoachHTML(ex,ei);
   h+='</div>';return h;
 }
-function renderWorkout(){_woInRender=true;_woScan=null;try{return _renderWorkout();}finally{_woInRender=false;_woScan=null;}}
+function renderWorkout(){_woInRender=true;_woScan=null;woPagedOn(false);try{return _renderWorkout();}finally{_woInRender=false;_woScan=null;}}
+/* ── Workout pages: one page per exercise plus a last page, swiped up/down (native scroll-snap).
+   woPage (in memory only) is the page on screen; every re-render rebuilds #root, so it is restored here. */
+var woPage=0,_woPagerKey='',_woPgRaf=0;
+function woPagedOn(on){try{if(document.body&&document.body.classList)document.body.classList.toggle('wo-paged',!!on);}catch(e){}}
+/* Size the pager to the space between the header and the floating tab bar, then put it back on woPage. */
+function woFitPager(){try{var p=document.getElementById('woPager');if(!p||!p.getBoundingClientRect)return;var tb=document.querySelector('.view-tabs'),top=p.getBoundingClientRect().top,bot=(tb&&tb.getBoundingClientRect)?tb.getBoundingClientRect().top:(window.innerHeight||0);var h=Math.max(260,Math.floor(bot-top-8));p.style.setProperty('--wo-ph',h+'px');p.scrollTop=woPage*h;}catch(e){}}
+function woPagerScroll(){if(_woPgRaf)return;var f=function(){_woPgRaf=0;var p=document.getElementById('woPager');if(!p||!p.clientHeight)return;var i=Math.round(p.scrollTop/p.clientHeight);if(i!==woPage)woPage=i;};if(typeof requestAnimationFrame==='function')_woPgRaf=requestAnimationFrame(f);else f();}
+window.addEventListener('resize',function(){if(document.getElementById('woPager'))woFitPager();});
+/* Text size and Light/Dark, repeated on the last page because the page-level footer is hidden while paging. */
+function woLastSettingsHTML(){var light=false;try{light=document.documentElement.getAttribute('data-theme')==='light';}catch(e){}return '<div class="settings-wrap"><div class="set-item" onclick="cycleTextSize()"><span class="set-lbl">Text size</span><div class="set-ctl" id="woTextBtn">'+TEXT_SIZE_LBL[textSize()]+'</div></div><div class="set-item" onclick="toggleTheme()"><span class="set-lbl">Light / Dark</span><div class="set-ctl" id="woThemeBtn">'+(light?'\uD83C\uDF19':'\u2600\uFE0F')+'</div></div></div>';}
 function _renderWorkout(){
   var it=(weekOffset===0&&viewDow===todayDow),vd=getDateForDow(viewDow);
   document.getElementById('woEyebrow').textContent=it?'TODAY':(weekOffset!==0?relativeWeekLabel(weekOffset):'');
@@ -3300,16 +3320,22 @@ function _renderWorkout(){
   var sess=woSession,h='';
   if(_ov)h+='<div class="wo-intro">&#8646; Made-up · '+esc(woTagLabel(tag))+' loaded onto '+DAYS[viewDow]+(_native?' (normally '+esc(woTagLabel(_native))+')':'')+'</div>';
   h+=woUndoBannerHTML(key);
-  for(var e=0;e<sess.exercises.length;e++)h+=woExHTML(sess.exercises[e],e);
-  h+='<div class="wo-notes-wrap"><textarea class="wo-notes" id="woNotes" placeholder="Session notes — how it felt, tweaks, aches…" oninput="woSaveNotes(this.value)">'+esc(sess.notes||'')+'</textarea></div>';
-  if(sess.finished){var prs=woSessionPRs();if(prs.length){var ph='<div class="wo-pr-card"><div class="wo-pr-h">&#127942; New personal record'+(prs.length>1?'s':'')+'</div>';for(var pi=0;pi<prs.length;pi++){ph+='<div class="wo-pr-row"><span>'+esc(prs[pi].name)+'</span><span class="wo-pr-v">'+woFmtMetric(prs[pi].kind,prs[pi].val)+'</span></div>';}ph+='</div>';h+=ph;}}
-  h+='<div class="wo-finish-wrap"><button class="wo-finish'+(sess.finished?' muted':'')+'" onclick="woFinish()">'+(sess.finished?'Logged ✓ · update':'Finish Workout')+'</button>';
-  if(sess.finished){var wpay={type:'workout',kind:'strength',name:woTagLabel(tag),start:new Date(sess.started||Date.now()).toISOString(),minutes:Math.max(1,Math.round((sess.elapsed||0)/60))};h+='<a class="wo-health" href="'+healthWriteURL(wpay)+'">&#10084;&#65039; Add to Apple Health</a>';}
-  h+='</div>';
-  h+='<div class="wo-pref-row"><div class="wo-pref-lbl">Mobility drills during rest<span class="wo-pref-sub">Applies to every workout</span></div><div class="wo-toggle'+(!woRestMobOff()?' on':'')+'" onclick="woToggleRestMob()"><div class="wo-toggle-knob"></div></div></div>';
-  h+='<div class="wo-edit-link wo-edit-foot"><span onclick="woOpenSplitSheet()">&#8646; Load another day</span><span onclick="woOpenEditor()">&#9881; Edit</span><span onclick="woResetDay()">&#8635; Reset</span></div>';
-  h+='<div class="coach-row wo-coach-foot"><button class="coach-btn" onclick="openCoach()">&#10024; AI Coach</button></div>';
-  document.getElementById('root').innerHTML=h;if(_sy&&window.scrollTo)window.scrollTo(0,_sy);
+  var nEx=sess.exercises.length,pg='',last='';
+  if(_woPagerKey!==key){_woPagerKey=key;woPage=0;}
+  if(woPage>nEx)woPage=nEx;if(woPage<0)woPage=0;
+  for(var e=0;e<nEx;e++)pg+='<section class="wo-page"><div class="wo-pg-mark"><span>Exercise</span><span>'+(e+1)+' / '+(nEx+1)+'</span></div>'+woExHTML(sess.exercises[e],e)+'</section>';
+  last+='<div class="wo-notes-wrap"><textarea class="wo-notes" id="woNotes" placeholder="Session notes — how it felt, tweaks, aches…" oninput="woSaveNotes(this.value)">'+esc(sess.notes||'')+'</textarea></div>';
+  if(sess.finished){var prs=woSessionPRs();if(prs.length){var ph='<div class="wo-pr-card"><div class="wo-pr-h">&#127942; New personal record'+(prs.length>1?'s':'')+'</div>';for(var pi=0;pi<prs.length;pi++){ph+='<div class="wo-pr-row"><span>'+esc(prs[pi].name)+'</span><span class="wo-pr-v">'+woFmtMetric(prs[pi].kind,prs[pi].val)+'</span></div>';}ph+='</div>';last+=ph;}}
+  last+='<div class="wo-finish-wrap"><button class="wo-finish'+(sess.finished?' muted':'')+'" onclick="woFinish()">'+(sess.finished?'Logged ✓ · update':'Finish Workout')+'</button>';
+  if(sess.finished){var wpay={type:'workout',kind:'strength',name:woTagLabel(tag),start:new Date(sess.started||Date.now()).toISOString(),minutes:Math.max(1,Math.round((sess.elapsed||0)/60))};last+='<a class="wo-health" href="'+healthWriteURL(wpay)+'">&#10084;&#65039; Add to Apple Health</a>';}
+  last+='</div>';
+  last+='<div class="wo-pref-row"><div class="wo-pref-lbl">Mobility drills during rest<span class="wo-pref-sub">Applies to every workout</span></div><div class="wo-toggle'+(!woRestMobOff()?' on':'')+'" onclick="woToggleRestMob()"><div class="wo-toggle-knob"></div></div></div>';
+  last+=woLastSettingsHTML();
+  last+='<div class="wo-edit-link wo-edit-foot"><span onclick="woOpenSplitSheet()">&#8646; Load another day</span><span onclick="woOpenEditor()">&#9881; Edit</span><span onclick="woResetDay()">&#8635; Reset</span></div>';
+  last+='<div class="coach-row wo-coach-foot"><button class="coach-btn" onclick="openCoach()">&#10024; AI Coach</button></div>';
+  pg+='<section class="wo-page wo-page-last"><div class="wo-pg-mark"><span>Finish</span><span>'+(nEx+1)+' / '+(nEx+1)+'</span></div>'+last+'</section>';
+  h+='<div class="wo-pager" id="woPager" onscroll="woPagerScroll()">'+pg+'</div>';
+  document.getElementById('root').innerHTML=h;woPagedOn(true);woFitPager();
 }
 /* weight wheel: tap the weight pill to open a scrolling dial of WO_LADDER values.
    The centered value is the selection (visible above/below the thumb), so the number
@@ -4145,13 +4171,13 @@ function openUrge(){sheetMode='urge';urgeTxt='';urgeBusy=false;urgeExpand=false;
 function applyTheme(){var t='system';try{t=localStorage.getItem('theme')||'system';}catch(e){}
   var dark=t==='dark'||(t==='system'&&(typeof matchMedia==='undefined'?true:matchMedia('(prefers-color-scheme: dark)').matches));
   try{document.documentElement.setAttribute('data-theme',dark?'dark':'light');}catch(e){}
-  var b=document.getElementById('themeBtn');if(b)b.textContent=dark?'☀️':'🌙';}
+  var b=document.getElementById('themeBtn');if(b)b.textContent=dark?'☀️':'🌙';var b2=document.getElementById('woThemeBtn');if(b2)b2.textContent=dark?'☀️':'🌙';}
 function toggleTheme(){var cur='dark';try{cur=document.documentElement.getAttribute('data-theme')||'dark';}catch(e){}
   var next=cur==='light'?'dark':'light';try{localStorage.setItem('theme',next);}catch(e){}applyTheme();}
 /* Text size: cycle Default → Large → Larger. All font sizes are rem, so this scales the whole UI. */
 var TEXT_SIZES=['default','large','xlarge'],TEXT_SIZE_LBL={'default':'A','large':'A+','xlarge':'A++'};
 function textSize(){var ts='default';try{ts=localStorage.getItem('textSize')||'default';}catch(e){}return TEXT_SIZES.indexOf(ts)<0?'default':ts;}
-function applyTextSize(){var ts=textSize();try{if(ts==='default')document.documentElement.removeAttribute('data-text');else document.documentElement.setAttribute('data-text',ts);}catch(e){}var b=document.getElementById('textBtn');if(b)b.textContent=TEXT_SIZE_LBL[ts];}
+function applyTextSize(){var ts=textSize();try{if(ts==='default')document.documentElement.removeAttribute('data-text');else document.documentElement.setAttribute('data-text',ts);}catch(e){}var b=document.getElementById('textBtn');if(b)b.textContent=TEXT_SIZE_LBL[ts];var b2=document.getElementById('woTextBtn');if(b2)b2.textContent=TEXT_SIZE_LBL[ts];try{woFitPager();}catch(e){}}
 function cycleTextSize(){var next=TEXT_SIZES[(TEXT_SIZES.indexOf(textSize())+1)%TEXT_SIZES.length];try{localStorage.setItem('textSize',next);}catch(e){}applyTextSize();}
 applyTheme();
 applyTextSize();

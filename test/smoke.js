@@ -9,12 +9,12 @@ const intervals=new Map();let intId=1;
 function setInterval(fn){const id=intId++;intervals.set(id,fn);return id;}
 function clearInterval(id){intervals.delete(id);}
 function tick(id,n){for(let i=0;i<n;i++)if(intervals.has(id))intervals.get(id)();}
-class El{constructor(){this.style={};this._cls='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){}};}
+class El{constructor(){this.style={setProperty(k,v){this[k]=v;}};this.getBoundingClientRect=()=>({top:0,height:0});this._cls='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){}};}
   set className(v){this._cls=v;}get className(){return this._cls;}}
 const els=new Map();
 const _docAttrs={};
 const documentElement={setAttribute:(k,v)=>{_docAttrs[k]=String(v);},removeAttribute:k=>{delete _docAttrs[k];},getAttribute:k=>(k in _docAttrs?_docAttrs[k]:null)};
-const document={addEventListener:noop,visibilityState:'visible',documentElement,getElementById:id=>{if(!els.has(id))els.set(id,new El());return els.get(id);},querySelector:_=>new El()};
+const document={addEventListener:noop,visibilityState:'visible',documentElement,getElementById:id=>{if(!els.has(id))els.set(id,new El());return els.get(id);},querySelector:_=>new El(),body:new El()};
 function noop(){}
 const navigator={};
 class AudioContextStub{constructor(){this.state='running';this.sampleRate=44100;this.currentTime=0;this.destination={};}createBuffer(){return{getChannelData:()=>new Float32Array(10)};}createBufferSource(){return{connect:noop,start:noop,stop:noop,disconnect:noop,buffer:null,loop:false};}createGain(){return{gain:{},connect:noop};}resume(){return Promise.resolve();}}
@@ -2463,6 +2463,31 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   sandbox.coachCopy(btn);ok(/Copied/.test(btn.textContent),'copy button shows Copied after a successful copy');
   if(done)done();ok(btn.textContent==='Copy report','copy button label restores afterwards');
   sandbox.setTimeout=_t;
+})();
+// ---- Workout pages: one page per exercise + a last page, restored after re-render ----
+(function(){
+  var _snap=new Map(store),_vm=sandbox.viewMode,calls=[],body=sandbox.document.body,_tg=body.classList.toggle;
+  body.classList.toggle=function(c,on){calls.push([c,on]);};
+  store.clear();sandbox.viewMode='workout';sandbox.viewDow=1;sandbox.weekOffset=0;sandbox.loadState();sandbox.woSession=null;sandbox.woEditing=false;sandbox._woPagerKey='';sandbox.woPage=0;
+  sandbox.renderWorkout();
+  var root=sandbox.document.getElementById('root').innerHTML,n=sandbox.woSession.exercises.length,secs=root.match(/<section class="wo-page/g)||[];
+  ok(n>=3&&secs.length===n+1,'one page per exercise plus a last page ('+secs.length+' sections for '+n+' exercises)');
+  ok((root.match(/class="wo-ex"/g)||[]).length===n&&(root.match(/class="wo-page"><div class="wo-pg-mark"><span>Exercise<\/span><span>1 \/ /g)||[]).length===1,'each exercise page holds exactly one exercise and is numbered');
+  var lastHtml=root.slice(root.indexOf('wo-page wo-page-last'));
+  ok(/wo-finish/.test(lastHtml)&&/woNotes/.test(lastHtml)&&/coach-btn/.test(lastHtml)&&/woTextBtn/.test(lastHtml)&&/woThemeBtn/.test(lastHtml)&&/wo-toggle/.test(lastHtml)&&/woOpenSplitSheet/.test(lastHtml),'last page holds Finish, notes, Coach, text size, Light/Dark, the mobility switch and Load/Edit/Reset');
+  ok(!/wo-finish/.test(root.slice(0,root.indexOf('wo-page wo-page-last'))),'Finish lives only on the last page');
+  ok(calls.length&&calls[calls.length-1][0]==='wo-paged'&&calls[calls.length-1][1]===true,'paged mode is switched on for the workout pager');
+  sandbox.woPage=2;sandbox.woLogSet(0,1);
+  ok(sandbox.woPage===2&&sandbox.document.getElementById('woPager').scrollTop===2*260,'the page on screen is restored after a set is ticked (re-render)');
+  var pg=sandbox.document.getElementById('woPager');pg.clientHeight=260;pg.scrollTop=260*3;sandbox.woPagerScroll();
+  ok(sandbox.woPage===3,'scrolling the pager updates the current page');
+  sandbox._woPagerKey='other-day';sandbox.renderWorkout();ok(sandbox.woPage===0,'changing day starts back on page 1');
+  sandbox.woEditing=true;try{sandbox.renderWorkout();}catch(e){}
+  ok(calls[calls.length-1][0]==='wo-paged'&&calls[calls.length-1][1]===false,'the template editor is not paged');
+  sandbox.woEditing=false;sandbox.setView('day');
+  ok(calls[calls.length-1][1]===false,'leaving the Workout tab clears paged mode');
+  body.classList.toggle=_tg;sandbox.viewMode=_vm;sandbox.woPage=0;
+  store.clear();_snap.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- goal-plan coach: payload carries the five goals + weight loss; stubbed network ----
 (function(){
