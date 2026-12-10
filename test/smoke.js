@@ -593,22 +593,10 @@ var nArr=sandbox.ingestHealth([{date:'2026-06-02',steps:5000},{date:'2026/6/3',e
 ok(nArr===2&&sandbox.localStorage.getItem('hl_2026_6_2')&&sandbox.localStorage.getItem('hl_2026_6_3'),'array ingest + mixed date separators');
 // junk / no numeric fields ignored
 ok(sandbox.ingestHealth({date:'2026-6-9',steps:'abc'})===0,'non-numeric payload ignored');
-// write-URL builds a valid shortcuts:// deep link with JSON payload
-var wu=sandbox.healthWriteURL({type:'workout',kind:'strength',name:'Upper Push',minutes:38});
-ok(wu.indexOf('shortcuts://run-shortcut?name=Log%20to%20Health')===0,'healthWriteURL targets the Shortcut by name');
-ok(/input=text&text=/.test(wu)&&decodeURIComponent(wu.split('text=')[1]).indexOf('Upper Push')>=0,'write URL carries the JSON payload');
-// metrics HTML renders for a day with data, empty otherwise
-var d1=new Date(2026,5,1),d0=new Date(2026,5,30);
-ok(/hl-strip/.test(sandbox.healthMetricsHTML(d1))&&/8,?9?0?0?0|9,000/.test(sandbox.healthMetricsHTML(d1)),'healthMetricsHTML renders a strip with data');
-ok(sandbox.healthMetricsHTML(d0)==='','healthMetricsHTML empty when no data');
-// health sheet opens without throwing and shows setup copy
-sandbox.openHealthSheet();
-var hsheet=sandbox.document.getElementById('shtBody').innerHTML;
-ok(/Export to Apple Health/.test(hsheet)&&/Import via URL automation/.test(hsheet)&&/Daily import/.test(hsheet)&&/Import from clipboard/.test(hsheet)&&/Run Copy My Stats/.test(hsheet),'Health sheet shows export + daily import (clipboard + run-shortcut) + URL setup');
-// finished workout summary exposes an Add-to-Health deep link
+// finished workout summary no longer offers an Apple Health export
 sandbox.localStorage.removeItem(sandbox.woKeyForDow(1));sandbox.viewDow=1;sandbox.weekOffset=0;sandbox.woSession=null;sandbox.woEditing=false;sandbox.renderWorkout();
 sandbox.woFinish();
-ok(/wo-health/.test(sandbox.document.getElementById('root').innerHTML)&&/shortcuts:\/\/run-shortcut/.test(sandbox.document.getElementById('root').innerHTML),'finished workout shows Add to Apple Health link');
+ok(!/wo-health/.test(sandbox.document.getElementById('root').innerHTML)&&!/shortcuts:\/\/run-shortcut/.test(sandbox.document.getElementById('root').innerHTML),'finished workout no longer offers Add to Apple Health');
 sandbox.localStorage.removeItem('hl_2026_6_1');sandbox.localStorage.removeItem('hl_2026_6_2');sandbox.localStorage.removeItem('hl_2026_6_3');
 
 // ===== expanded Apple Health read: broad fields + forgiving names/units/paste =====
@@ -620,24 +608,7 @@ var hA=JSON.parse(sandbox.localStorage.getItem('hl_2026_6_4'));
 ok(hA.weightLb===164.3&&hA.activeKcal===512&&hA.exerciseMin===47&&hA.hrv===48,'aliases + unit-stripping map to canonical fields');
 ok(hA.spo2===97&&hA.bodyFatPct>18&&hA.bodyFatPct<18.3,'0-1 fractions for SpO2 / body fat convert to percent');
 ok(hA.vo2max===41.6&&hA.flights===12&&hA.steps===8421,'VO2max, flights, and comma-formatted steps parse');
-// new fields render with labels + formatting
-var mh=sandbox.healthMetricsHTML(new Date(2026,5,4));
-ok(/VO₂max/.test(mh)&&/Flights/.test(mh)&&/Blood O₂/.test(mh)&&/8,421/.test(mh),'healthMetricsHTML renders the expanded metrics + formatting');
-ok(sandbox.fmtHealthVal('weightLb',164.27)==='164.3 lb'&&sandbox.fmtHealthVal('steps',8421)==='8,421','fmtHealthVal formats decimals, suffixes, and thousands');
-// loose, non-JSON paste still imports
-sandbox.localStorage.removeItem('hl_2026_6_5');
-var loose=sandbox.parseLooseHealth('steps: 9001, weight 170.5; sleep = 6.8');
-ok(loose&&loose.steps==='9001'&&loose.weight==='170.5','parseLooseHealth reads key:value / key=value / key value text');
-var nL=sandbox.ingestHealth(Object.assign({date:'2026-06-05'},loose));
-ok(nL===1&&JSON.parse(sandbox.localStorage.getItem('hl_2026_6_5')).weightLb===170.5,'loosely-pasted stats ingest to the right fields');
-// paste-import button path: textarea -> ingest -> strip fills in
-sandbox.localStorage.removeItem('hl_2026_6_6');sandbox.viewDow=4;sandbox.weekOffset=0;
-sandbox.openHealthSheet();
-sandbox.document.getElementById('hlPaste').value='{"date":"2026-06-06","steps":7777,"restHr":52,"hrv":61}';
-sandbox.healthImportPaste();
-var hP=JSON.parse(sandbox.localStorage.getItem('hl_2026_6_6')||'{}');
-ok(hP.steps===7777&&hP.restHr===52&&hP.hrv===61,'healthImportPaste ingests pasted JSON from the sheet');
-sandbox.localStorage.removeItem('hl_2026_6_4');sandbox.localStorage.removeItem('hl_2026_6_5');sandbox.localStorage.removeItem('hl_2026_6_6');
+sandbox.localStorage.removeItem('hl_2026_6_4');
 
 // ===== v9: PWA foundation (manifest/sw assets + backup reminder) =====
 var fsx=require('fs');
@@ -1262,11 +1233,7 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   ok(cpn.nutrition.proteinAvgG===170&&cpn.nutrition.proteinTargetG===170&&cpn.nutrition.fiberAvgG===32,'coachPayload.nutrition reports protein vs target and fiber');
   ok(cpn.health&&cpn.health.protein&&cpn.health.protein.avgPerDay===170,'macros also land in coachPayload.health (protein avg/day)');
   ok(/NUTRITION/.test(sandbox.coachPrompt(cpn,null)),'coach prompt asks about nutrition & energy balance');
-  // the Apple Health import parses Cronometer macro lines into the right fields
   store.clear();
-  sandbox.healthIngestText('protein: 165\nfiber: 40\ndietKcal: 1900');
-  var _hp=JSON.parse(store.get(sandbox.healthKeyForDate(new Date()))||'{}');
-  ok(_hp.protein===165&&_hp.fiber===40&&_hp.dietKcal===1900,'the Health import parses Cronometer macros (protein / fiber / dietary energy)');
   // Readiness moved out of the week view; its helper still produces the deload nudge from data
   store.clear();seed(0,8.5,6);seed(7,8.5,6);seed(14,8.5,6);
   sandbox.weekOffset=0;sandbox.viewDow=new Date().getDay();
@@ -1394,19 +1361,6 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   store.clear();_snap.forEach(function(v,k){store.set(k,v);});
 })();
 
-// ===== Apple Health setup guide =====
-sandbox.viewDow=0;sandbox.openHealthSheet();
-var _hb=sandbox.document.getElementById('shtBody').innerHTML;
-ok(/Show step-by-step setup guide/.test(_hb)&&!/Part A/.test(_hb),'Health sheet starts with the guide collapsed');
-ok(/hl-url/.test(_hb)&&/\?hl=/.test(_hb),'Health sheet shows the import URL');
-sandbox.healthToggleGuide();
-var _hb2=sandbox.document.getElementById('shtBody').innerHTML;
-ok(/Part A/.test(_hb2)&&/Log to Health/.test(_hb2)&&/Part B/.test(_hb2),'toggling reveals the full Part A + Part B guide');
-ok(/Get Dictionary from Input/.test(_hb2)&&/Copy My Stats/.test(_hb2)&&/Copy to Clipboard/.test(_hb2),'guide includes the key Shortcuts steps (export + Copy My Stats)');
-ok(sandbox.HEALTH_FIELDS.every(function(f){return _hb2.indexOf(f)>=0;}),'guide lists every accepted import field');
-sandbox.healthToggleGuide();
-ok(!/Part A/.test(sandbox.document.getElementById('shtBody').innerHTML),'toggling again hides the guide');
-sandbox.closeSheet&&sandbox.closeSheet();
 
 // ---- WEEK view: calendar dates + pre-start days are neutral (not "missed") ----
 (function(){
@@ -2197,14 +2151,6 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(n2.dietDays===0&&n2.defDays===1&&n2.deficit===-250,'manual-only surplus (-250) is reported with no Health data');
   ok(sandbox.coachNutrition({start:ago(1).getTime(),end:ago(1).getTime()})!==null,'coach nutrition accepts manual-only data');
   var nb=Array.from(store.keys()).filter(function(k){return sandbox.isBackupKey(k);}).length;ok(nb===1,'manual entries ride in the existing hl_ backup sweep');
-  // status panel + manual form render
-  store.clear();var st=sandbox.healthStatusHTML();ok(/No Health import in 14 days/.test(st)&&/Weight missing/.test(st),'status panel warns when nothing has synced');
-  sandbox.healthSetManual(ago(1),{weightLb:168,dietKcal:2000});st=sandbox.healthStatusHTML();ok(/hs-d man/.test(st),'status panel marks manual cells');
-  store.clear();for(var _k=1;_k<=5;_k++)sandbox.healthSetManual(ago(_k),{weightLb:168,dietKcal:2000,defKcal:300});
-  st=sandbox.healthStatusHTML();ok(/hs-row today"><span class="hs-day">Today \(so far\)/.test(st)&&(st.match(/class="hs-row( today)?"><span class="hs-day">[^<]/g)||[]).length===8,'status table lists Today first, plus the 7 earlier days');
-  ok(!/missing on/.test(st),'an empty today is not counted as missing');
-  sandbox.healthSetManual(ago(0),{weightLb:168});st=sandbox.healthStatusHTML();ok(/Today \(so far\)<\/span><span class="hs-d man"/.test(st),'today row shows data that has arrived');
-  ok(/hmWk/.test(sandbox.healthManualHTML(ago(1))),'manual form renders the weekly deficit field');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- typed weekly entry (weight, calories, burn, protein, target) feeds the whole app ----
@@ -2345,9 +2291,7 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(k===1&&h.steps===6000&&h.weightLb===undefined,'weight guard: 94.5 lb is ignored, the rest of the day still imports');
   ok(sandbox.ingestHealth({date:ymd(ago(3)),weightLb:149.9})===0&&sandbox.ingestHealth({date:ymd(ago(3)),weightLb:200.1})===0,'weight guard: 149.9 and 200.1 are ignored');
   ok(sandbox.ingestHealth({date:ymd(ago(3)),weightLb:150})===1&&sandbox.ingestHealth({date:ymd(ago(4)),weightLb:200})===1,'weight guard: 150 and 200 are accepted');
-  // sync yesterday URL
-  ok(sandbox.healthShortcutURL('Copy My Stats Yesterday')==='shortcuts://run-shortcut?name=Copy%20My%20Stats%20Yesterday'&&sandbox.healthShortcutURL()==='shortcuts://run-shortcut?name=Copy%20My%20Stats%20Today','sync: yesterday shortcut URL, default is Copy My Stats Today');
-ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Health today</.test(html)&&/class="reset-btn sync-btn" onclick="healthSyncNow\('Copy My Stats Yesterday'\)">[^<]*Sync Apple Health yesterday</.test(html)&&!/sync-btn2/.test(html),'both sync buttons share one style and are labelled today / yesterday');
+ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Health sync buttons and sheet are gone from the page');
 // ---- Minimum day: mantra + stretch + one walk + one exercise snack, read from existing boxes ----
 (function(){
   var _s=new Map(store);store.clear();
@@ -2657,34 +2601,6 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
 })();
 (function(){
   var _snap=new Map(store);store.clear();
-  // healthIngestText parses strict JSON, loose "key: value" text, and reports outcome codes
-  ok(sandbox.healthIngestText('')===0,'healthIngestText: empty input -> 0');
-  ok(sandbox.healthIngestText('not health data {{{')===-1,'healthIngestText: unparseable -> -1');
-  var n1=sandbox.healthIngestText('{"steps":8421,"weightLb":164}');
-  ok(n1===1,'healthIngestText: strict JSON imports one day');
-  var n2=sandbox.healthIngestText('steps: 9000\nweightLb: 165\nsleepHr: 7.2');
-  ok(n2===1,'healthIngestText: loose "key: value" lines import too');
-  // a "date:" line files the import under that day (the morning-after / yesterday flow)
-  sandbox.healthIngestText('date: 2026-06-10\nsteps: 7777');
-  var ymd=JSON.parse(store.get(sandbox.healthKey(2026,6,10))||'null');
-  ok(ymd&&ymd.steps===7777,'a lowercase date: line files the import under that specific day');
-  sandbox.healthIngestText('Date: 2026-06-11\nsteps: 6666');
-  var ymd2=JSON.parse(store.get(sandbox.healthKey(2026,6,11))||'null');
-  ok(ymd2&&ymd2.steps===6666,'a capitalized Date: line is handled the same (case-insensitive)');
-  // a JSON array of dated days backfills each under its own date
-  var nArr=sandbox.healthIngestText('[{"date":"2026-06-08","steps":100},{"date":"2026-06-09","steps":200}]');
-  var d8=JSON.parse(store.get(sandbox.healthKey(2026,6,8))||'null'),d9=JSON.parse(store.get(sandbox.healthKey(2026,6,9))||'null');
-  ok(nArr===2&&d8&&d8.steps===100&&d9&&d9.steps===200,'a JSON array backfills multiple dated days at once');
-  // it actually landed in today's hl_ store
-  var _td=new Date();var hk=sandbox.healthKeyForDate(_td);var saved=JSON.parse(store.get(hk));
-  ok(saved&&saved.steps===9000&&saved.weightLb===165&&saved.sleepHr===7.2,'loose import lands in today\'s hl_ record with parsed numbers');
-  // imported metrics surface on the GOALS tab (with an "Apple Health" label), not only the sheet
-  sandbox.viewMode='goals';sandbox.weekOffset=0;sandbox.viewDow=sandbox.todayDow;
-  sandbox.healthIngestText('{"steps":5500,"activeKcal":420}');
-  sandbox.renderGoals();
-  var rootHTML=sandbox.document.getElementById('root').innerHTML;
-  ok(/Apple Health/.test(rootHTML)&&/5,?500/.test(rootHTML),'Goals tab shows a labeled Apple Health strip with imported metrics');
-  ok(/420/.test(rootHTML),'Goals strip includes every imported metric (active energy too)');
 
   // ===== Weight-Loss Mode (Phase 1): goal + pace/projection/dashboard =====
   (function(){
@@ -2811,15 +2727,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
     ok(sandbox.wlModeOn()===false,'wlToggleMode turns the mode off');
     sandbox.wlToggleMode();
     ok(sandbox.wlModeOn()===true,'wlToggleMode turns the mode back on');
-    // manual weigh-in writes today's Health weight and feeds latestBodyWeightLb
-    store.delete(hkey(0));
-    ok(sandbox.wlLogWeight(188.4)===true,'wlLogWeight returns true for a valid weight');
-    ok(Math.abs(sandbox.latestBodyWeightLb()-188.4)<0.001,'wlLogWeight lands in today’s Health record and drives latestBodyWeightLb');
-    ok(sandbox.wlLogWeight(0)===false&&sandbox.wlLogWeight(-5)===false,'wlLogWeight rejects non-positive weights');
-    // weigh-in through the form input
-    sandbox.document.getElementById('wlWeighVal').value='187';
-    sandbox.wlLogWeighIn();
-    ok(Math.abs(sandbox.latestBodyWeightLb()-187)<0.001,'wlLogWeighIn reads the form input and records the weight');
+    ok(!/wlWeighVal/.test(sandbox.document.getElementById('root').innerHTML)&&typeof sandbox.wlLogWeighIn==='undefined','the daily weigh-in box is gone (weekly average only)');
     // weekly delta: 190 seven days ago vs 187 today = −3 lb
     setW(7,190);setW(0,187);
     var wd=sandbox.wlWeekDelta();
@@ -2849,32 +2757,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   })();
 
 
-  // clipboard + run-shortcut paths degrade gracefully without the platform APIs (no throw)
-  var threw=false;try{sandbox.healthImportClipboard();}catch(e){threw=true;}
-  ok(!threw,'healthImportClipboard does not throw when navigator.clipboard is absent');
-  threw=false;try{sandbox.healthRunImportShortcut();}catch(e){threw=true;}
-  ok(!threw,'healthRunImportShortcut does not throw when location is unavailable');
-  // one-tap "Sync Apple Health": marks a pending sync, then consumes it + reads the clipboard on return
-  sandbox.healthClearSyncPending();
-  sandbox.healthSyncNow();
-  ok(sandbox.healthSyncPending()===true,'healthSyncNow marks a sync pending (to auto-import on return)');
-  var _pc=sandbox.navigator.clipboard,_read=false;
-  sandbox.navigator.clipboard={readText:function(){_read=true;return {then:function(){return {catch:function(){}};}};}};
-  sandbox.healthAutoSyncOnReturn();
-  ok(_read===true&&sandbox.healthSyncPending()===false,'returning to the app consumes the pending sync and reads the clipboard');
-  _read=false;sandbox.healthAutoSyncOnReturn();
-  ok(_read===false,'with nothing pending, returning does not re-read the clipboard');
-  sandbox.navigator.clipboard=_pc;
-  // clipboard read, when available, ingests what it finds
-  var _origNav=sandbox.navigator.clipboard;
-  sandbox.navigator.clipboard={readText:function(){return Promise.resolve('{"steps":12000}');}};
-  sandbox.healthImportClipboard();
-  Promise.resolve().then(function(){
-    var s2=JSON.parse(store.get(hk));
-    ok(s2&&s2.steps===12000,'healthImportClipboard ingests stats read from the clipboard');
-    sandbox.navigator.clipboard=_origNav;
-    store.clear();_snap.forEach(function(v,k){store.set(k,v);});
-    console.log(fails?('\n'+fails+' FAILURES'):'\nALL CHECKS PASSED');
-    process.exit(fails?1:0);
-  });
+  store.clear();_snap.forEach(function(v,k){store.set(k,v);});
+  console.log(fails?('\n'+fails+' FAILURES'):'\nALL CHECKS PASSED');
+  process.exit(fails?1:0);
 })();

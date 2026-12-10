@@ -152,9 +152,6 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wl-save{width:100%;margin-top:4px;padding:12px;border:none;border-radius:8px;background:var(--accent);color:#000;font-size:0.9rem;font-weight:800;cursor:pointer}
 .wl-err{color:var(--red);font-size:0.74rem;margin:-4px 0 10px;min-height:1px}
 .wl-notes{margin-top:9px;font-size:0.78rem;color:var(--muted);line-height:1.5}
-.wl-weigh{display:flex;gap:8px;margin-top:12px}
-.wl-weigh input{flex:1;min-width:0;background:var(--surf);border:1px solid var(--border);color:var(--fg);font-size:0.9rem;padding:9px 10px;-webkit-appearance:none;border-radius:8px;outline:none;box-sizing:border-box}
-.wl-weigh button{flex-shrink:0;padding:0 16px;border:none;border-radius:8px;background:var(--accent);color:#000;font-size:0.82rem;font-weight:800;cursor:pointer}
 .wl-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .wl-strip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 12px;cursor:pointer}
 .wl-strip.good{border-color:var(--green)}
@@ -856,19 +853,6 @@ body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{dis
 .st-done-btn{background:var(--accent);color:#000;font-size:0.875rem;font-weight:700;
   letter-spacing:.1em;text-transform:uppercase;padding:16px 48px;cursor:pointer;border:none;
   -webkit-user-select:none;user-select:none}
-.st-done-health{display:inline-block;margin-bottom:16px;color:var(--text);font-size:0.8125rem;font-weight:600;
-  letter-spacing:.04em;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:11px 20px}
-.st-done-health:active{border-color:var(--accent)}
-.wo-health{display:block;text-align:center;margin-top:10px;color:var(--text);font-size:0.875rem;font-weight:600;
-  letter-spacing:.04em;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:13px}
-.wo-health:active{border-color:var(--accent)}
-.hl-strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.hl-metric{flex:1;min-width:64px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 8px;text-align:center}
-.hl-val{font-size:1.0625rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
-.hl-lbl{font-size:0.6875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.hl-sec{padding:12px 18px;border-top:1px solid var(--border)}
-.hl-sec-t{font-size:0.8125rem;font-weight:700;color:var(--text);margin-bottom:6px}
-.hl-sec-b{font-size:0.7812rem;color:var(--muted);line-height:1.5}
 .wc-txt{font-size:0.75rem;color:var(--muted);line-height:1.5;margin-top:6px}
 .wc-txt b{color:var(--text)}
 .fl-cron{margin-top:10px}
@@ -881,31 +865,6 @@ body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{dis
 .fl-cron-h{margin-top:8px;border-top:1px solid var(--border);padding-top:6px}
 .fl-cron-r{display:flex;justify-content:space-between;font-size:0.76rem;padding:5px 0;cursor:pointer}
 .fl-cron-s{margin-top:6px;font-size:0.74rem;color:var(--muted)}
-.fl-foot{margin-top:10px;font-size:0.72rem;font-weight:600;color:var(--accent);cursor:pointer}
-.hs-row{display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--muted);padding:3px 0}
-.hs-day{flex:1;font-variant-numeric:tabular-nums}
-.hs-h{width:44px;text-align:center;font-size:0.625rem;letter-spacing:.06em;text-transform:uppercase}
-.hs-d{width:44px;text-align:center;font-weight:700}
-.hs-row.today{color:var(--text);font-weight:700;border-bottom:1px solid var(--border)}
-.hs-d.ok{color:var(--green)}.hs-d.man{color:var(--accent)}
-.hs-warn{font-size:0.75rem;color:var(--red);margin-top:6px;line-height:1.4}
-.hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.hm-f{display:flex;flex-direction:column;gap:3px;font-size:0.6875rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
-.hm-f input{background:var(--surf);border:1px solid var(--border);color:var(--text);font-size:0.9375rem;padding:10px;border-radius:6px;-webkit-appearance:none;outline:none;width:100%;box-sizing:border-box}
-.hl-sec-b b{color:var(--text);font-weight:600}
-.hl-url{margin:8px 0 4px;padding:10px;background:var(--surf);border:1px solid var(--border);border-radius:6px;
-  font-family:ui-monospace,Menlo,monospace;font-size:0.75rem;color:var(--accent);word-break:break-all;cursor:pointer}
-.hl-copy{font-size:0.6875rem;color:var(--accent);cursor:pointer;letter-spacing:.04em}
-.hl-toggle{display:block;margin:10px 0 2px;font-size:0.7812rem;color:var(--accent);cursor:pointer;font-weight:600;letter-spacing:.03em;-webkit-user-select:none;user-select:none}
-.hl-guide{padding:2px 18px 12px}
-.hl-guide h4{font-size:0.75rem;font-weight:700;color:var(--text);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.07em}
-.hl-guide ol{margin:6px 0;padding-left:20px}
-.hl-guide li{font-size:0.7812rem;color:var(--muted);line-height:1.55;margin:6px 0}
-.hl-guide li b{color:var(--text);font-weight:600}
-.hl-guide code{background:var(--surf);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:0.7188rem;color:var(--text);font-family:ui-monospace,Menlo,monospace}
-.hl-json{background:var(--surf);border:1px solid var(--border);border-radius:6px;padding:9px 11px;font-family:ui-monospace,Menlo,monospace;font-size:0.6875rem;color:var(--text);white-space:pre-wrap;word-break:break-word;margin:7px 0;line-height:1.45}
-.hl-note{font-size:0.75rem;color:var(--muted);background:rgba(212,168,67,.07);border:1px solid #6B5420;border-radius:8px;padding:10px 12px;margin-top:14px;line-height:1.5}
-.hl-note b{color:var(--accent)}
 .reset-wrap{margin:28px 16px 0;display:flex;justify-content:center}
 /* Per-day lock: frozen pills can't be tapped; the lock button stays live (it's outside the wrapper) */
 .day-lockable.locked{pointer-events:none;opacity:.92}
@@ -916,7 +875,6 @@ body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{dis
 .reset-btn{font-size:0.6875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
   background:none;border:1px solid var(--border);padding:11px 22px;cursor:pointer}
 .data-wrap{margin:12px 16px 0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.sync-btn{flex-basis:100%;color:var(--accent);border-color:var(--accent)}
 .backup-nag{margin:12px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;
   background:rgba(212,168,67,.08);border:1px solid #6B5420;border-radius:8px;padding:11px 14px;font-size:0.7812rem;color:var(--text)}
 .backup-nag b{color:var(--accent)}
@@ -1165,13 +1123,10 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--
   <div class="set-item" onclick="toggleTheme()" title="Toggle light / dark"><span class="set-lbl">Light / Dark</span><div class="set-ctl" id="themeBtn">🌙</div></div>
 </div>
 <div class="data-wrap" id="dataWrap">
-  <button class="reset-btn sync-btn" onclick="healthSyncNow()">&#8635; Sync Apple Health today</button>
-  <button class="reset-btn sync-btn" onclick="healthSyncNow('Copy My Stats Yesterday')">&#8635; Sync Apple Health yesterday</button>
   <button class="reset-btn" onclick="exportData()">Export Backup</button>
   <button class="reset-btn" onclick="copyBackup()">Copy Backup</button>
   <button class="reset-btn" onclick="importData()">Import Backup</button>
   <button class="reset-btn" onclick="openRestoreSheet()">Paste Restore</button>
-  <button class="reset-btn" onclick="openHealthSheet()">Apple Health</button>
 </div>
 <div class="data-status" id="dataStatus"></div>
 <div class="backup-nag" id="backupNag" style="display:none"></div>
@@ -1200,7 +1155,6 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--
   <div class="st-done-icon">&#10003;</div>
   <div class="st-done-title">Session complete</div>
   <div class="st-done-sub" id="stDoneSub">5 stretches done</div>
-  <a class="st-done-health" id="stDoneHealth" href="#" style="display:none">&#10084;&#65039; Add to Apple Health</a>
   <button class="st-done-btn" onclick="timerDone()">Done</button>
 </div>
 <div class="ts-session" id="tsSession" style="display:none">
@@ -1618,7 +1572,7 @@ function showDone(){clearInterval(window._stKeepAlive);fanfare();window.speechSy
   /* Completing a stretch session marks the Day-page "Stretch" floor unit done (like finishing a
      workout sets state.lift), so the Day page's Stretch pill turns green on return. */
   try{state.mob=1;save();}catch(e){}
-  document.getElementById('stTimer').style.display='none';document.getElementById('stDone').style.display='flex';var n=stTotalStretches;var word=stSet==='mobility'?('mobility drill'+(n!==1?'s':'')):('stretch'+(n!==1?'es':''));document.getElementById('stDoneSub').textContent=n+' '+word+' complete';var hl=document.getElementById('stDoneHealth');if(hl){var mins=Math.max(1,Math.round(((Date.now()-(stStartMs||Date.now()))/60000)));var pay={type:'workout',kind:stSet==='mobility'?'mobility':'flexibility',name:stSet==='mobility'?'Mobility':'Stretch',start:new Date(stStartMs||Date.now()).toISOString(),minutes:mins};hl.href=healthWriteURL(pay);hl.style.display='';}}
+  document.getElementById('stTimer').style.display='none';document.getElementById('stDone').style.display='flex';var n=stTotalStretches;var word=stSet==='mobility'?('mobility drill'+(n!==1?'s':'')):('stretch'+(n!==1?'es':''));document.getElementById('stDoneSub').textContent=n+' '+word+' complete';}
 function timerDone(){document.getElementById('stDone').style.display='none';var _hh=document.querySelector('.hdr');if(_hh)_hh.style.display='';}
 function stSwitch(set){stSet=set;stTimes=[];renderStretch();}
 function renderStretch(){
@@ -1685,9 +1639,6 @@ function wlClearGoal(){try{localStorage.removeItem('wl_goal');}catch(e){}}
    weigh-in (for days Apple Health doesn't sync), a weekly delta, and the next monthly milestone. */
 function wlModeOn(){try{return localStorage.getItem('wl_mode')!=='0';}catch(e){return true;}}
 function wlToggleMode(){try{localStorage.setItem('wl_mode',wlModeOn()?'0':'1');}catch(e){}if(viewMode==='goals')renderGoals();else if(viewMode==='day')renderDay();}
-/* Write today's weight straight into the Health store (hl_ record) so it feeds the trend. */
-function wlLogWeight(w){if(!(w>0))return false;var k=healthKeyForDate(new Date()),o={};try{var r=localStorage.getItem(k);if(r)o=JSON.parse(r)||{};}catch(e){}o.weightLb=Math.round(w*10)/10;try{localStorage.setItem(k,JSON.stringify(o));}catch(e){storageFail();return false;}return true;}
-function wlLogWeighIn(){var el=document.getElementById('wlWeighVal');if(!el)return;var w=parseFloat(String(el.value||'').replace(/[^0-9.]/g,''));if(!(w>0)){el.style.borderColor='var(--red)';return;}wlLogWeight(w);renderGoals();}
 /* Weight change over the last ~7 days from the trend series (null until there are 2 spread points). */
 function wlWeekDelta(){var s=woWeightSeries(60);if(!s||s.length<2)return null;var now=s[s.length-1],target=now.ms-7*864e5,base=null;
   for(var i=s.length-1;i>=0;i--){if(s[i].ms<=target+36e5){base=s[i];break;}}if(!base)base=s[0];
@@ -1829,7 +1780,7 @@ function fatLossHTML(vd){
   if(cw!=null){var toGo=Math.round((cw-gw)*10)/10,rt='',rc='var(--muted)';
     if(wt&&wt.ratePerWeek!=null){var r=wt.ratePerWeek;if(r<=-0.05){rt='&#9660; '+Math.abs(r)+' lb/wk';rc='var(--green)';}else if(r>=0.05){rt='&#9650; '+r+' lb/wk';rc='var(--red)';}else{rt='&#8212; holding';}}
     h+='<div class="fl-head"><div class="fl-wwrap"><span class="fl-w">'+cw+'</span><span class="fl-wu">lb</span>'+(rt?'<span class="fl-rate" style="color:'+rc+'">'+rt+'</span>':'')+'</div><div class="fl-goal">'+(toGo>0?('<b>'+toGo+'</b> lb to '+gw):'at goal &#10003;')+'</div></div>';
-  }else{h+='<div class="fl-empty">Log your weight in Apple Health to track the trend toward '+gw+' lb.</div>';}
+  }else{h+='<div class="fl-empty">Type your weekly average weight (Weekly numbers) to track the trend toward '+gw+' lb.</div>';}
   var end=new Date(vd);end.setHours(0,0,0,0);var start=new Date(end);start.setDate(end.getDate()-6);
   var nut=nutritionSummary(start.getTime(),end.getTime());
   if(nut&&(nut.dietDays>0||nut.defDays>0)&&nut.deficit!=null){var d=Math.round(nut.deficit),dc=d>0?'var(--green)':'var(--red)';
@@ -1847,7 +1798,6 @@ function fatLossHTML(vd){
   h+='<span class="fl-pill fl-tap'+(state['vit']?' done':'')+'" onclick="toggleVit()"><span class="fl-dot">'+(state['vit']?'&#10003;':'&#9675;')+'</span>Vitamins</span>';
   h+='</div>';
   if(ib.length){h+='<div class="fl-chips">';for(var i=0;i<ib.length;i++){var e=ib[i];h+='<span class="fl-chip">&#128293; '+(e.min||INCL_BONUS_DEF.min)+'m @ '+(e.incl!=null?e.incl:INCL_BONUS_DEF.incl)+'% <b onclick="undoBonusIncline('+e.ts+')">&times;</b></span>';}h+='</div>';}
-  h+='<div class="fl-foot" onclick="openHealthSheet()">Health sync status &amp; manual entry &rsaquo;</div>';
   h+='</div></div>';return h;}
 /* Compact single-screen day layout: the section time-eyebrows (MORNING / 8:30 WORKOUT / CARDIO /
    WALKS / STANDING) are dropped and rows merged into two label-less cards — a checklist (mobility,
@@ -1961,7 +1911,7 @@ function wlBannerText(st){var g=st.goal;
     return '<b>Behind</b> — at '+Math.abs(st.actualRate).toFixed(2)+' lb/wk you’d reach goal around '+wlFmtShort(st.projMs)+', after the '+wlFmtShort(g.targetMs)+' deadline. Tighten to ~'+st.requiredRate.toFixed(2)+' lb/wk.';}
   if(st.status==='ahead')return '<b>Ahead of pace</b> — on the current trend you’d hit '+g.goalW+' lb around '+wlFmtShort(st.projMs)+', before '+wlFmtShort(g.targetMs)+'.';
   if(st.status==='ontrack')return '<b>On track</b> — projected to hit '+g.goalW+' lb around '+wlFmtShort(st.projMs)+', right on the '+wlFmtShort(g.targetMs)+' deadline.';
-  return 'Keep logging your weight in Apple Health to project a finish date.';}
+  return 'Keep typing your weekly average weight to project a finish date.';}
 function wlDashHTML(vd){
   if(wlEditing||!wlGoal())return wlSetupHTML();
   var st=wlStats();if(!st)return wlSetupHTML();var g=st.goal;
@@ -1986,7 +1936,6 @@ function wlDashHTML(vd){
   if(st.requiredDeficit>0){var actD=(nut&&nut.deficit!=null)?Math.round(nut.deficit):null;
     h+='<div class="wl-stat-l" style="margin-top:11px">Calories · managed in Cronometer</div>';
     h+='<div style="font-size:0.8rem;margin-top:3px">Need ~<b>'+st.requiredDeficit.toLocaleString()+'</b> kcal/day deficit'+(actD!=null?(' · running <b style="color:'+(actD>=st.requiredDeficit*0.85?'var(--green)':'var(--red)')+'">'+(actD>0?'−':'+')+Math.abs(actD).toLocaleString()+'</b>'):'')+'</div>';}
-  h+='<div class="wl-weigh"><input id="wlWeighVal" inputmode="decimal" placeholder="Log today’s weight"><button onclick="wlLogWeighIn()">Log</button></div>';
   h+='<div class="wl-toggle-row"><div class="wl-stat-l" style="margin:0">Pin progress to the Day page</div><div class="wo-toggle'+(wlModeOn()?' on':'')+'" onclick="wlToggleMode()"><div class="wo-toggle-knob"></div></div></div>';
   h+='<div class="wl-foot"><span onclick="wlEditGoal()">Edit goal</span><span onclick="wlConfirmClear()">Clear</span></div>';
   h+='</div></div>';return h;}
@@ -1997,7 +1946,7 @@ function wlSetupHTML(){
   var defDate=g?wlDateInputVal(g.targetMs):(function(){var d=new Date();d.setMonth(d.getMonth()+4);return wlDateInputVal(d.getTime());})();
   var h='<div class="dsec"><div class="sec-lbl">Weight-Loss Goal</div><div class="sec-card wl-setup">';
   h+='<h3>'+(g?'Edit your goal':'Set your weight-loss goal')+'</h3>';
-  h+='<p>Pick a target and a date. Progress and pace track from your Apple Health weight trend; your daily calories stay in Cronometer.</p>';
+  h+='<p>Pick a target and a date. Progress and pace track from your typed weekly average weights; your calories stay in Cronometer.</p>';
   h+='<div class="wl-err" id="wlErr"></div>';
   h+='<div class="wl-field"><label>Current weight (lb)</label><input id="wlfW" inputmode="decimal" value="'+(defW!==''?esc(String(defW)):'')+'" placeholder="e.g. 190"></div>';
   h+='<div class="wl-field"><label>Pounds to lose</label><input id="wlfLose" inputmode="decimal" value="'+esc(String(defLose))+'" placeholder="15"></div>';
@@ -2059,8 +2008,6 @@ function wlSaveFromForm(){
   wlEditing=false;renderGoals();}
 function renderGoals(){document.getElementById('dName');var vd=new Date();vd.setHours(0,0,0,0);
   var h=wlDashHTML(vd)+fatLossHTML(vd)+skGoalsHTML();
-  var vdH=null;for(var i=0;i<14;i++){var d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);if(loadHealth(d)){vdH=d;break;}}
-  if(vdH){var _hm=healthMetricsHTML(vdH);if(_hm)h+='<div class="dsec"><div class="sec-lbl" style="margin:0 0 6px">Apple Health &middot; '+MONTHS_S[vdH.getMonth()]+' '+vdH.getDate()+'</div>'+_hm+'</div>';}
   h+='<div class="dsec"><div class="sec-lbl">The Portfolio</div><div class="sec-card"><div class="gsoon">Body is live. Next, as we build them: <b>Work &amp; focus</b> · <b>Trading</b> · <b>Formal activity</b> · <b>Financial review</b>.</div></div></div>';
   document.getElementById('root').innerHTML=h;}
 function renderDay(){var sc=S[viewDow],it=(weekOffset===0&&viewDow===todayDow),vd=getDateForDow(viewDow);document.getElementById('dEyebrow').textContent=it?'TODAY':(weekOffset!==0?relativeWeekLabel(weekOffset):'');document.getElementById('dName').textContent=DAYS[viewDow];document.getElementById('dDate').textContent=MONTHS[vd.getMonth()]+' '+vd.getDate()+', '+vd.getFullYear();renderPills();
@@ -2451,13 +2398,9 @@ function applyBackup(obj){var d=(obj&&obj.data)?obj.data:obj;if(!d||typeof d!=='
 function openRestoreSheet(){sheetMode='restore';document.getElementById('shtTitle').textContent='Paste Restore';document.getElementById('shtSub').textContent='Paste backup text to restore';document.getElementById('shtBody').innerHTML='<div style="padding:4px 2px"><textarea id="restorePaste" placeholder="Paste the backup text you copied (it starts with “{”)" style="width:100%;box-sizing:border-box;min-height:140px;font-size:0.8125rem;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)"></textarea><button class="reset-btn" style="margin-top:10px" onclick="restorePasted()">Restore from pasted text</button></div>';document.getElementById('overlay').classList.add('show');document.getElementById('sheet').classList.add('show');}
 function restorePasted(){var el=document.getElementById('restorePaste');if(!el)return;var t=(el.value||'').trim();if(!t){alert('Paste your backup text first.');return;}var obj;try{obj=JSON.parse(t);}catch(e){alert('That doesn’t look like backup data. Paste the full text you copied (it should start with “{”).');return;}if(applyBackup(obj))closeSheet();}
 function handleImportFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var obj;try{obj=JSON.parse(r.result);}catch(e){alert('Could not read that backup file.');return;}applyBackup(obj);};r.readAsText(f);}
-/* ── APPLE HEALTH (Shortcuts bridge) ──────────────────────
-   A browser PWA can't touch HealthKit directly, so we bridge via iOS Shortcuts:
-   - WRITE: finish screens deep-link shortcuts://run-shortcut?name=...&input=text&text=<json>
-     to a user-built Shortcut that logs the workout to Health.
-   - READ: a user automation opens this app with ?hl=<json|base64> of daily metrics,
-     which we ingest into hl_YYYY_M_D and surface in the Day view. */
-var HEALTH_SHORTCUT='Log to Health';
+/* ── APPLE HEALTH (legacy data only) ──────────────────────
+   The daily sync/import UI and the workout export were removed; old hl_YYYY_M_D day blobs are still stored, backed up
+   and read by the weekly fallbacks until those are removed too. */
 /* Every metric we can pull from Apple Health. Fields with no data simply don't render,
    so it's safe to capture broadly now and fill in more later (e.g. a fitness tracker). */
 var HEALTH_META={
@@ -2530,101 +2473,6 @@ function healthKeyFromStr(s){if(!s)return null;var p=String(s).split(/[-_\/]/);i
 var WEIGHT_IMPORT_MIN=150,WEIGHT_IMPORT_MAX=200,_hlSkipped=[];   // an imported weight outside this range is ignored (bad shortcut output)
 function ingestHealth(data){_hlSkipped=[];var days=Array.isArray(data)?data:[data],n=0;for(var i=0;i<days.length;i++){var d=days[i];if(!d||typeof d!=='object')continue;var _dstr=null;for(var _dk in d){if(d.hasOwnProperty(_dk)&&/^date$/i.test(_dk)){_dstr=d[_dk];break;}}var key=_dstr?healthKeyFromStr(_dstr):healthKeyForDate(new Date());if(!key)continue;var cur={};try{var ex=localStorage.getItem(key);if(ex)cur=JSON.parse(ex);}catch(e){}var got=false;for(var rk in d){if(!d.hasOwnProperty(rk)||/^date$/i.test(rk))continue;var fld=canonHealthField(rk);if(!fld)continue;var val=healthNum(d[rk]);if(val==null)continue;if((fld==='spo2'||fld==='bodyFatPct')&&val>0&&val<=1)val=val*100;/* fraction -> percent */if(fld==='weightLb'&&(val<WEIGHT_IMPORT_MIN||val>WEIGHT_IMPORT_MAX)){_hlSkipped.push(val+' lb');continue;}cur[fld]=val;if(cur.man)delete cur.man[fld];got=true;}if(!got)continue;cur.updated=Date.now();try{localStorage.setItem(key,JSON.stringify(cur));n++;}catch(e){}}return n;}
 function decodeB64(s){try{return decodeURIComponent(escape(atob(String(s).replace(/-/g,'+').replace(/_/g,'/'))));}catch(e){try{return atob(s);}catch(e2){return '';}}}
-function ingestHealthFromURL(){try{if(typeof location==='undefined')return 0;var src=(location.search||'')+'&'+(location.hash||'');var m=/[?&#]hl=([^&]+)/.exec(src);if(!m)return 0;var raw=decodeURIComponent(m[1]),data;try{data=JSON.parse(raw);}catch(e){try{data=JSON.parse(decodeB64(raw));}catch(e2){return 0;}}var n=ingestHealth(data);try{if(history&&history.replaceState)history.replaceState(null,'',location.pathname);}catch(e3){}return n;}catch(e){return 0;}}
-function importUrl(){try{return location.origin+location.pathname;}catch(e){return '';}}
-function healthWriteURL(payload){return 'shortcuts://run-shortcut?name='+encodeURIComponent(HEALTH_SHORTCUT)+'&input=text&text='+encodeURIComponent(JSON.stringify(payload));}
-function healthCopyURL(){var u=importUrl();try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u);alert('Import URL copied:\n'+u);return;}}catch(e){}try{prompt('Copy this import URL:',u);}catch(e2){}}
-function fmtHealthVal(fld,v){var m=HEALTH_META[fld]||{},n=+v;if(isNaN(n))return '';var s;if(m.dec){var p=Math.pow(10,m.dec);s=(Math.round(n*p)/p).toFixed(m.dec);}else if(m.comma)s=Math.round(n).toLocaleString();else s=''+Math.round(n);return s+(m.suf||'');}
-function healthMetricsHTML(dt){var hd=loadHealth(dt);if(!hd)return '';var h='',any=false;for(var f=0;f<HEALTH_FIELDS.length;f++){var fld=HEALTH_FIELDS[f];if(hd[fld]==null)continue;any=true;h+='<div class="hl-metric"><div class="hl-val">'+fmtHealthVal(fld,hd[fld])+'</div><div class="hl-lbl">'+HEALTH_META[fld].lbl+'</div></div>';}return any?('<div class="hl-strip">'+h+'</div>'):'';}
-/* Loose fallback so a paste like "steps: 8421, weight 164" still imports even if it
-   isn't strict JSON (a Shortcut's "Copy to Clipboard" of a Dictionary is usually JSON). */
-function parseLooseHealth(raw){var obj={},any=false;var parts=String(raw).split(/[\n,;]+/);for(var i=0;i<parts.length;i++){var m=/^\s*"?([A-Za-z][A-Za-z _]*[A-Za-z])"?\s*[:=]?\s*"?([-0-9][-0-9.,:]*)/.exec(parts[i]);if(!m)continue;obj[m[1].trim()]=m[2];any=true;}return any?obj:null;}
-function healthIngestText(raw){raw=String(raw||'').trim();if(!raw)return 0;var data=null;try{data=JSON.parse(raw);}catch(e){try{data=JSON.parse(decodeB64(raw));}catch(e2){data=parseLooseHealth(raw);}}if(!data)return -1;var n=ingestHealth(data);if(_hlSkipped.length&&typeof alert==='function')alert('Ignored weight '+_hlSkipped.join(', ')+' (outside '+WEIGHT_IMPORT_MIN+'–'+WEIGHT_IMPORT_MAX+' lb). The rest of the day was imported.');if(n>0){renderHealthSheet();try{render();}catch(e){}}return n;}
-function healthImportPaste(){var el=document.getElementById('hlPaste');if(!el)return;var raw=(el.value||'').trim();if(!raw){alert('Paste the data your shortcut copied first.');return;}var n=healthIngestText(raw);if(n>0){el.value='';}else if(n<0){alert('Could not read that. Paste the stats your shortcut copied — e.g. {"steps":8421,"weightLb":164,"sleepHr":7.2}');}else{alert('No recognized metrics in that text. Make sure it includes things like steps, weight, sleep, etc.');}}
-function healthImportClipboard(){if(!(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.readText)){alert('Reading the clipboard isn’t available here — paste into the box below instead.');return;}navigator.clipboard.readText().then(function(t){t=String(t||'').trim();if(!t){alert('Clipboard is empty. Run “Copy My Stats Today” first, then tap this again.');return;}var n=healthIngestText(t);if(n>0)alert('Imported Health data for '+n+' day'+(n>1?'s':'')+'.');else if(n<0)alert('That clipboard text wasn’t recognizable Health stats.');else alert('No recognized metrics on the clipboard.');}).catch(function(){alert('Couldn’t read the clipboard (permission). Paste into the box instead.');});}
-function healthShortcutURL(name){return 'shortcuts://run-shortcut?name='+encodeURIComponent(name||'Copy My Stats Today');}
-function healthRunImportShortcut(name){if(typeof location==='undefined')return;try{location.href=healthShortcutURL(name);}catch(e){}}
-/* One-tap sync: run the Copy My Stats Today shortcut (it copies today's Health stats), then auto-import
-   from the clipboard when we come back to the app. If the clipboard read is blocked (iOS may require
-   a tap), fall back to opening the Apple Health sheet where the manual Import button is one tap away.
-   The pending flag lives in both a var and sessionStorage so it survives the round-trip either way. */
-var _hlSyncPending=false;
-function healthSyncPending(){if(_hlSyncPending)return true;try{return sessionStorage.getItem('_hlSyncPending')==='1';}catch(e){return false;}}
-function healthClearSyncPending(){_hlSyncPending=false;try{sessionStorage.removeItem('_hlSyncPending');}catch(e){}}
-function healthSyncNow(name){_hlSyncPending=true;try{sessionStorage.setItem('_hlSyncPending','1');}catch(e){}healthRunImportShortcut(name);}
-function healthAutoSyncOnReturn(){if(!healthSyncPending())return;healthClearSyncPending();
-  if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.readText){
-    navigator.clipboard.readText().then(function(t){t=String(t||'').trim();var n=t?healthIngestText(t):0;if(n>0)alert('Synced Apple Health for '+n+' day'+(n>1?'s':'')+'.');else openHealthSheet();}).catch(function(){openHealthSheet();});
-  }else{openHealthSheet();}}
-if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')healthAutoSyncOnReturn();});
-if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('focus',healthAutoSyncOnReturn);window.addEventListener('pageshow',healthAutoSyncOnReturn);}
-var healthGuide=false;
-function healthToggleGuide(){healthGuide=!healthGuide;renderHealthSheet();}
-function healthGuideHTML(){var u=esc(importUrl());var h='<div class="hl-guide">';
-  h+='<div class="hl-note" style="margin-top:0"><b>New to Shortcuts?</b> Open the <b>Shortcuts</b> app. To build the export, tap <b>+</b> (top-right) for a new shortcut, then tap its title and rename it to exactly <b>Log to Health</b>. For each step below, tap the <b>search bar</b> at the bottom (&ldquo;Add Action&rdquo;), type the <b>bold action name</b>, and tap it. The colored chips inside an action are filled by tapping them and choosing a result from an earlier step.</div>';
-  h+='<h4>Part A &middot; Export: the &ldquo;Log to Health&rdquo; shortcut</h4>';
-  h+='<div class="hl-sec-b">When you tap <b>&#10084;&#65039; Add to Apple Health</b> after a session, the app sends this text to the shortcut &mdash; you only need the <code>minutes</code> from it:</div>';
-  h+='<div class="hl-json">{"type":"workout","kind":"strength", "name":"UPPER PUSH", "start":"…", "minutes":41}</div>';
-  h+='<div class="hl-sec-b">Add these <b>4 actions</b> in order:</div>';
-  h+='<ol>';
-  h+='<li><b>Get Dictionary from Input</b><br>This reads the text above and turns it into key&hairsp;/&hairsp;value pairs the shortcut can use. Leave its blue field set to <b>Shortcut Input</b>.</li>';
-  h+='<li><b>Get Dictionary Value</b><br>It reads &ldquo;Get&nbsp;<b>Value</b>&nbsp;for&nbsp;<b>key</b>&nbsp;in&nbsp;<b>Dictionary</b>.&rdquo; Tap <b>key</b> and type <code>minutes</code>. (The Dictionary fills in from step&nbsp;1.) This now holds your workout length, e.g.&nbsp;41.</li>';
-  h+='<li><b>Adjust Date</b><br>Make it read: <b>Subtract</b> &nbsp;[Dictionary Value]&nbsp; <b>Minutes</b> from <b>Current Date</b>. &mdash; tap the date and choose <b>Current Date</b>; switch <i>Add</i> to <b>Subtract</b>; tap the number and choose the <b>Dictionary Value</b> from step&nbsp;2; set the unit to <b>Minutes</b>. This is when the workout started.</li>';
-  h+='<li><b>Log Workout</b> <i>(on some versions, &ldquo;Log Health Workout&rdquo;)</i><br>Set <b>Activity Type</b> &mdash; e.g.&nbsp;Functional Strength Training. Tap <b>Start</b> and choose <b>Adjusted Date</b> (step&nbsp;3). Tap <b>End</b> and choose <b>Current Date</b>.</li>';
-  h+='</ol>';
-  h+='<div class="hl-sec-b">Tap <b>Done</b>. The first time it runs, iOS asks to <b>allow writing to Health</b> &mdash; tap Allow. Test it by finishing a session and tapping <b>Add to Apple Health</b>.</div>';
-  h+='<div class="hl-sec-b" style="margin-top:6px"><i>Optional &mdash; vary the type:</i> before <b>Log Workout</b>, add <b>Get Dictionary Value</b> for <code>kind</code> and an <b>If</b> (is <code>strength</code> &rarr; a strength type, Otherwise &rarr; Flexibility).</div>';
-  h+='<h4>Part B &middot; Import: the &ldquo;Copy My Stats Today&rdquo; shortcut</h4>';
-  h+='<div class="hl-sec-b">This reads your stats and <b>copies</b> them, so you just tap <b>Sync Apple Health</b> (or <b>Paste import</b>) &mdash; no URL, no Safari hand-off. It&rsquo;s built to grab <b>yesterday&rsquo;s complete day</b>, so <b>run it each morning</b> (once yesterday is fully logged &mdash; steps, energy, and all your Cronometer meals). In Shortcuts tap <b>+</b>, name it <b>Copy My Stats Today</b>, then add the actions below.</div>';
-  h+='<div class="hl-sec-b" style="margin-top:8px"><b>First, add three actions once at the very top</b> &mdash; they define &ldquo;yesterday&rdquo; and date-stamp the export so it lands on the right day:</div>';
-  h+='<ol>';
-  h+='<li><b>Date</b> &mdash; tap the date field, choose <b>Custom</b>, and type <code>yesterday</code>. (Shortcuts reads that as yesterday at midnight.) Rename this action <b>Start</b>.</li>';
-  h+='<li><b>Date</b> &mdash; add another, type <code>today</code>. Rename it <b>End</b>. (Together, <b>Start</b>&hairsp;&ndash;&hairsp;<b>End</b> is exactly all of yesterday.)</li>';
-  h+='<li><b>Format Date</b> &mdash; format <b>Start</b> as <code>yyyy-MM-dd</code>. Rename it <b>Day</b>. This is the date label the app files the data under.</li>';
-  h+='</ol>';
-  h+='<div class="hl-sec-b" style="margin-top:8px"><b>Then, for each stat, add the same two actions:</b></div>';
-  h+='<ol>';
-  h+='<li><b>Find Health Samples</b> &mdash; set its <b>Type</b>, then <b>Add Filter</b> &rarr; <b>Start Date</b> &rarr; <b>is after</b> &rarr; the <b>Start</b> date; tap <b>Add Filter</b> again &rarr; <b>Start Date</b> &rarr; <b>is before</b> &rarr; the <b>End</b> date. (That isolates yesterday.)</li>';
-  h+='<li><b>Calculate Statistics</b> &mdash; choose <b>Sum</b> or <b>Average</b> (per the list) over those samples. This turns the readings into one plain number.</li>';
-  h+='</ol>';
-  h+='<div class="hl-sec-b">Do that pair once for each stat &mdash; <b>Type</b> &middot; operation &rarr; <b>code word</b>:</div>';
-  h+='<ol>';
-  h+='<li><b>Steps</b> &middot; Sum &rarr; <code>steps</code></li>';
-  h+='<li><b>Active Energy</b> &middot; Sum &rarr; <code>activeKcal</code></li>';
-  h+='<li><b>Walking + Running Distance</b> &middot; Sum &rarr; <code>distanceMi</code> <i>(miles)</i> or <code>distanceKm</code> <i>(km &mdash; set the Find action&rsquo;s Unit to km)</i></li>';
-  h+='<li><b>Weight</b> &middot; Average &rarr; <code>weightLb</code></li>';
-  h+='<li><b>Resting Heart Rate</b> &middot; Average &rarr; <code>restHr</code></li>';
-  h+='<li><b>Heart Rate Variability</b> &middot; Average &rarr; <code>hrv</code></li>';
-  h+='<li><b>Resting Energy</b> &middot; Sum &rarr; <code>restKcal</code> <i>(with Active Energy, powers the energy-balance / deficit view)</i></li>';
-  h+='<li><b>Dietary Energy</b> &middot; Sum &rarr; <code>dietKcal</code>, <b>Protein</b> &middot; Sum &rarr; <code>protein</code>, <b>Carbohydrates</b> &middot; Sum &rarr; <code>carbs</code>, <b>Total Fat</b> &middot; Sum &rarr; <code>fatG</code>, <b>Fiber</b> &middot; Sum &rarr; <code>fiber</code> <i>(Cronometer writes these to Apple Health &mdash; add them for the Nutrition card)</i></li>';
-  h+='</ol>';
-  h+='<div class="hl-sec-b">Then finish with <b>two</b> actions that bundle and copy:</div>';
-  h+='<ol>';
-  h+='<li><b>Text</b> &mdash; the <b>first line must be</b> <code>date:</code> then the <b>Day</b> chip (from Format Date). After that, one line per stat: the <b>code word</b>, a colon, then the stat&rsquo;s <b>Calculate Statistics</b> result. So it reads like:<div class="hl-json">date: [Day]\nsteps: [Steps Sum]\nactiveKcal: [Active Sum]\ndistanceMi: [Distance Sum]\nweightLb: [Weight Avg]\nrestHr: [Resting HR Avg]\nhrv: [HRV Avg]</div><i>The <code>date:</code> line is what makes a morning run land on yesterday. Tip: long-press each Calculate Statistics action &rarr; Rename, so the chips are easy to tell apart when inserting.</i></li>';
-  h+='<li><b>Copy to Clipboard</b> &mdash; it grabs the Text automatically.</li>';
-  h+='</ol>';
-  h+='<div class="hl-sec-b">Tap <b>Done</b>. <b>To use it:</b> each morning tap <b>Sync Apple Health</b> at the bottom of the app (it runs this shortcut, then imports on return) &mdash; or run <b>Copy My Stats Today</b> and tap <b>Import from clipboard</b>. It files everything under <b>yesterday</b>. A blank line just means there was no reading &mdash; it&rsquo;s skipped, not an error, and re-running never double-counts (each import overwrites that day).</div>';
-  h+='<div class="hl-sec-b" style="margin-top:6px"><i>Add more stats later</i> with the same two-action pattern. All accepted code words: <code>'+HEALTH_FIELDS.join('</code> <code>')+'</code>.</div>';
-  h+='<div class="hl-note" style="margin-top:10px"><b>Backfill a missed day?</b> The app also accepts a <b>JSON array</b> of dated days, so a fancier shortcut can send the last few at once and fill any gaps &mdash; e.g. <div class="hl-json">[{"date":"2026-07-19","steps":9210,"dietKcal":2040},\n {"date":"2026-07-18","steps":8730,"dietKcal":1980}]</div> Each object just needs its own <code>date</code>. Paste that (or have the shortcut copy it) and every listed day imports.</div>';
-  h+='<div class="hl-note" style="margin-top:14px"><b>Want it fully hands-free</b> (no paste)? Instead of <b>Copy to Clipboard</b>, you can run the same stats from a daily <b>Time of Day</b> automation that opens the app at <code>'+u+'?hl=&lt;json&gt;</code> &mdash; more setup, and subject to one gotcha: if you launch the app from its Home-Screen icon, an automation that opens the URL in Safari can save to a separate place. After it runs, check the strip above filled in. The paste flow avoids this entirely.</div>';
-  h+='<div class="hl-note">The export shortcut in Part A must be named exactly <b>Log to Health</b> for the <b>Add to Apple Health</b> button to find it.</div>';
-  return h+'</div>';}
-/* Sync status: which of the last 7 completed days actually have the fields the fat-loss math needs.
-   'M' marks a hand-entered value. The morning shortcut files YESTERDAY, so today is not counted. */
-function healthStatusHTML(){var today=new Date();today.setHours(0,0,0,0);var rows='',missFood=0,missBurn=0,missWt=0,last=0;
-  function cell(ok,man){return '<span class="hs-d'+(ok?(man?' man':' ok'):'')+'">'+(ok?(man?'M':'&#10003;'):'&middot;')+'</span>';}
-  for(var i=0;i<14;i++){var dt=new Date(today);dt.setDate(today.getDate()-i);var hd=loadHealth(dt);if(hd&&hd.updated>last)last=hd.updated;
-    if(i>7)continue;hd=hd||{};   // today (i=0) is shown, but a partial day is never counted as missing
-    var m=hd.man||{};
-    var food=(typeof hd.dietKcal==='number'&&hd.dietKcal>0)||typeof hd.defKcal==='number',burn=typeof hd.activeKcal==='number'||typeof hd.restKcal==='number',wt=typeof hd.weightLb==='number',st=typeof hd.steps==='number';
-    if(i){if(!food)missFood++;if(!burn&&typeof hd.defKcal!=='number')missBurn++;if(!wt)missWt++;}
-    rows+='<div class="hs-row'+(i?'':' today')+'"><span class="hs-day">'+(i?DAYS_S[dt.getDay()]+' '+MONTHS_S[dt.getMonth()]+' '+dt.getDate():'Today (so far)')+'</span>'+cell(wt,m.weightLb)+cell(food,m.dietKcal||m.defKcal)+cell(burn,0)+cell(st,0)+'</div>';}
-  var when=last?new Date(last).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'none in the last 14 days';
-  var h='<div class="hl-sec"><div class="hl-sec-t">Sync status</div><div class="hl-sec-b">Last Health import: <b>'+when+'</b></div>';
-  h+='<div class="hs-row" style="margin-top:6px"><span class="hs-day"></span><span class="hs-h">Weight</span><span class="hs-h">Food</span><span class="hs-h">Burn</span><span class="hs-h">Steps</span></div>'+rows;
-  var w=[];if(!last)w.push('No Health import in 14 days — run Sync Apple Health, or enter data below.');if(missWt>=5)w.push('Weight missing on '+missWt+' of the last 7 days.');if(missFood>=3)w.push('Food calories missing on '+missFood+' of the last 7 days (Cronometer → Apple Health not flowing?).');if(missBurn>=3)w.push('Calories burned missing on '+missBurn+' of the last 7 days.');
-  for(var j=0;j<w.length;j++)h+='<div class="hs-warn">'+w[j]+'</div>';
-  return h+'</div>';}
 /* Manual entry: writes the same hl_ day blob an import does, flagged in cur.man. A later real import of that field overwrites it. */
 var HEALTH_MANUAL_RANGE={weightLb:[50,700],dietKcal:[1,10000],protein:[0,600],defKcal:[-5000,5000]};
 function healthSetManual(dt,vals){var key=healthKeyForDate(dt),cur={};try{var ex=localStorage.getItem(key);if(ex)cur=JSON.parse(ex);}catch(e){}var n=0;
@@ -2633,36 +2481,6 @@ function healthSetManual(dt,vals){var key=healthKeyForDate(dt),cur={};try{var ex
 /* Weekly average deficit -> the same value on each past/current day that has no computed deficit of its own. */
 function healthSetWeeklyDeficit(dates,def){var n=0,now=Date.now();for(var i=0;i<dates.length;i++){if(dates[i].getTime()>now)continue;var hd=loadHealth(dates[i])||{};
   var comp=typeof hd.dietKcal==='number'&&hd.dietKcal>0&&(typeof hd.activeKcal==='number'||typeof hd.restKcal==='number');if(comp)continue;if(healthSetManual(dates[i],{defKcal:def}))n++;}return n;}
-function healthManualHTML(vd){var hd=loadHealth(vd)||{},ds=MONTHS_S[vd.getMonth()]+' '+vd.getDate();
-  function inp(id,lbl,val,ph){return '<label class="hm-f"><span>'+lbl+'</span><input id="'+id+'" type="number" inputmode="decimal" step="any" value="'+(val!=null?val:'')+'" placeholder="'+ph+'"></label>';}
-  var h='<div class="hl-sec"><div class="hl-sec-t">Manual entry &middot; '+ds+'</div><div class="hl-sec-b">Use when Health isn&rsquo;t syncing. A real Health import of the same field overwrites these. <b>Deficit</b> = calories burned &minus; eaten (use a negative number for a surplus).</div><div class="hm-grid">';
-  h+=inp('hmWt','Weight (lb)',hd.weightLb,'e.g. 188.4')+inp('hmKcal','Calories eaten',hd.dietKcal,'kcal')+inp('hmProt','Protein (g)',hd.protein,'g')+inp('hmDef','Deficit today',hd.defKcal,'kcal');
-  h+='</div><div class="hm-grid" style="grid-template-columns:1fr">'+inp('hmWk','Weekly avg deficit &middot; this week (kcal/day)',null,'fills days without Health burn data')+'</div>';
-  return h+'<button onclick="healthSaveManual()" style="width:100%;margin-top:10px;background:var(--accent);color:#000;font-size:0.8125rem;font-weight:700;padding:12px;border:none;border-radius:6px;cursor:pointer;letter-spacing:.06em;text-transform:uppercase">Save</button></div>';}
-function healthSaveManual(){var vd=getDateForDow(viewDow);function g(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
-  var raw={weightLb:g('hmWt'),dietKcal:g('hmKcal'),protein:g('hmProt'),defKcal:g('hmDef')},clean={},bad=[];
-  for(var f in raw){if(raw[f]==='')continue;var v=healthNum(raw[f]),r=HEALTH_MANUAL_RANGE[f];if(v==null||v<r[0]||v>r[1]){bad.push(HEALTH_META[f].lbl);continue;}clean[f]=v;}
-  var wk=g('hmWk'),wv=null;if(wk!==''){wv=healthNum(wk);if(wv==null||wv<-5000||wv>5000)bad.push('Weekly deficit');}
-  if(bad.length){alert('Check these values: '+bad.join(', '));return;}
-  var wn=(wv!=null)?healthSetWeeklyDeficit(getWeekDates(),wv):0,n=healthSetManual(vd,clean);   /* weekly first so an explicit daily value wins for its own day */
-  if(!n&&!wn){alert('Nothing to save — fill in at least one field.');return;}
-  renderHealthSheet();render();}
-function renderHealthSheet(){document.getElementById('shtTitle').textContent='Apple Health';document.getElementById('shtSub').textContent='Two-way sync via iOS Shortcuts';
-  var vd=getDateForDow(viewDow),metrics=healthMetricsHTML(vd),u=importUrl();
-  var h='<div style="padding:14px 18px;">';
-  h+=metrics?('<div style="font-size:0.6875rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Imported · '+DAYS[viewDow]+'</div>'+metrics):'<div style="color:var(--muted);font-size:0.8125rem;margin-bottom:6px">No Health data imported yet for this day.</div>';
-  h+='</div>';
-  h+=healthStatusHTML()+healthManualHTML(vd);
-  h+='<div class="hl-sec"><div class="hl-sec-t">&#8595; Daily import &middot; easiest</div><div class="hl-sec-b">Each morning, tap <b>Sync Apple Health</b> at the bottom of the app &mdash; it runs <b>Copy My Stats Today</b> and imports <b>yesterday&rsquo;s complete day</b> on return. (Or run the shortcut and tap <b>Import from clipboard</b>.) The box below is a fallback.</div>';
-  h+='<div style="display:flex;gap:8px;margin-top:10px"><button onclick="healthRunImportShortcut()" style="flex:1;background:var(--surf);border:1px solid var(--border);color:var(--text);font-size:0.7812rem;font-weight:600;padding:11px;border-radius:6px;cursor:pointer">Run Copy My Stats Today</button><button onclick="healthImportClipboard()" style="flex:1;background:var(--accent);color:#000;font-size:0.7812rem;font-weight:700;padding:11px;border:none;border-radius:6px;cursor:pointer">Import from clipboard</button></div>';
-  h+='<textarea id="hlPaste" rows="3" placeholder=\'or paste here: {"steps":8421,"weightLb":164,"sleepHr":7.2}\' style="width:100%;margin-top:9px;background:var(--surf);border:1px solid var(--border);color:var(--text);font-size:0.8125rem;padding:10px;border-radius:6px;-webkit-appearance:none;outline:none;resize:vertical;line-height:1.4;font-family:ui-monospace,Menlo,monospace"></textarea>';
-  h+='<button onclick="healthImportPaste()" style="width:100%;margin-top:8px;background:var(--surf);border:1px solid var(--border);color:var(--text);font-size:0.8125rem;font-weight:700;padding:12px;border-radius:6px;cursor:pointer;letter-spacing:.06em;text-transform:uppercase">Import pasted data</button></div>';
-  h+='<div class="hl-sec"><div class="hl-sec-t">&#10003; Export to Apple Health</div><div class="hl-sec-b">Finish a workout or stretch / mobility session, then tap <b>Add to Apple Health</b> on the summary. It runs your <b>'+esc(HEALTH_SHORTCUT)+'</b> shortcut with the session as JSON (type, kind, name, start, minutes).</div></div>';
-  h+='<div class="hl-sec"><div class="hl-sec-t">&#8595; Import via URL automation</div><div class="hl-sec-b">Or run a fully-automatic daily automation that reads your stats and opens:<div class="hl-url" onclick="healthCopyURL()">'+esc(u)+'?hl=&lt;json&gt;</div><span class="hl-copy" onclick="healthCopyURL()">Tap to copy base URL</span></div>';
-  h+='<span class="hl-toggle" onclick="healthToggleGuide()">'+(healthGuide?'&#9660; Hide step-by-step setup guide':'&#9654; Show step-by-step setup guide')+'</span></div>';
-  if(healthGuide)h+=healthGuideHTML();
-  document.getElementById('shtBody').innerHTML=h;}
-function openHealthSheet(){sheetMode='';healthGuide=false;renderHealthSheet();document.getElementById('overlay').classList.add('show');document.getElementById('sheet').classList.add('show');}
 /* TEST TAB */
 var TEST_CATALOG=[
   {id:'t_pl',name:'Pull-Ups',type:'reps',unit:'reps',cue:'Strict form. Chin over bar. Stop at form break.'},
@@ -3374,7 +3192,7 @@ function _renderWorkout(){
   last+='<div class="wo-notes-wrap"><textarea class="wo-notes" id="woNotes" placeholder="Session notes — how it felt, tweaks, aches…" oninput="woSaveNotes(this.value)">'+esc(sess.notes||'')+'</textarea></div>';
   if(sess.finished){var prs=woSessionPRs();if(prs.length){var ph='<div class="wo-pr-card"><div class="wo-pr-h">&#127942; New personal record'+(prs.length>1?'s':'')+'</div>';for(var pi=0;pi<prs.length;pi++){ph+='<div class="wo-pr-row"><span>'+esc(prs[pi].name)+'</span><span class="wo-pr-v">'+woFmtMetric(prs[pi].kind,prs[pi].val)+'</span></div>';}ph+='</div>';last+=ph;}}
   last+='<div class="wo-finish-wrap"><button class="wo-finish'+(sess.finished?' muted':'')+'" onclick="woFinish()">'+(sess.finished?'Logged ✓ · update':'Finish Workout')+'</button>';
-  if(sess.finished){var wpay={type:'workout',kind:'strength',name:woTagLabel(tag),start:new Date(sess.started||Date.now()).toISOString(),minutes:Math.max(1,Math.round((sess.elapsed||0)/60))};last+='<a class="wo-health" href="'+healthWriteURL(wpay)+'">&#10084;&#65039; Add to Apple Health</a>';}
+  if(sess.finished){}
   last+='</div>';
   last+='<div class="wo-pref-row"><div class="wo-pref-lbl">Mobility drills during rest<span class="wo-pref-sub">Applies to every workout</span></div><div class="wo-toggle'+(!woRestMobOff()?' on':'')+'" onclick="woToggleRestMob()"><div class="wo-toggle-knob"></div></div></div>';
   last+=woLastSettingsHTML();
@@ -4246,9 +4064,7 @@ function cycleTextSize(){var next=TEXT_SIZES[(TEXT_SIZES.indexOf(textSize())+1)%
 applyTheme();
 applyTextSize();
 migrate();
-var _hlN=ingestHealthFromURL();
 loadState();render();updateBackupNag();renderDataStatus();
-if(_hlN)setTimeout(function(){try{alert('Imported Apple Health data for '+_hlN+' day'+(_hlN>1?'s':'')+'.');}catch(e){}},300);
 requestPersist(function(){renderDataStatus();});
 /* Register the service worker, and when a NEW one takes control (a fresh deploy activated via
    skipWaiting/clients.claim) reload once so the update actually applies — otherwise a resumed
