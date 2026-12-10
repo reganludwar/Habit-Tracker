@@ -2205,6 +2205,61 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(/hmWk/.test(sandbox.healthManualHTML(ago(1))),'manual form renders the weekly deficit field');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- typed weekly entry (weight, calories, burn, protein, target) feeds the whole app ----
+(function(){
+  var _s=new Map(store);store.clear();
+  function sun(n){return sandbox.cronWkDate(sandbox.cronWkKeyAgo(n));}
+  function hset(dt,o){store.set(sandbox.healthKeyForDate(dt),JSON.stringify(o));}
+  // validation of the new fields
+  ok(sandbox.cronWkSet(2000,'','', sandbox.cronWkKeyAgo(1),{wt:30})===false&&sandbox.cronWkSet(2000,'','',sandbox.cronWkKeyAgo(1),{wt:900})===false&&sandbox.cronWkSet(2000,'','',sandbox.cronWkKeyAgo(1),{tgt:100})===false,'weekly weight and target reject out-of-range values');
+  ok(sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{})===false&&sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:'abc'})===false,'a week needs calories or a weight');
+  ok(sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:190.44})===true&&JSON.parse(store.get('cron_wk'))[sandbox.cronWkKeyAgo(1)].wt===190.4,'a weight-only week saves (rounded to 0.1)');
+  store.delete('cron_wk');
+  // weekly wins: typed weight replaces that week's daily readings with one point on the Wednesday; other weeks keep daily data
+  for(var i=0;i<7;i++){var d=new Date(sun(2));d.setDate(d.getDate()+i);hset(d,{weightLb:200});}
+  var d9=new Date(sun(3));hset(d9,{weightLb:195});
+  sandbox.cronWkSet(2000,'','2500',sandbox.cronWkKeyAgo(2),{wt:190,tgt:2100});
+  var ser=sandbox.woWeightSeries(60),wk2=sun(2).getTime(),inWk=ser.filter(function(p){return p.ms>=wk2&&p.ms<wk2+7*864e5;});
+  ok(inWk.length===1&&inWk[0].w===190&&new Date(inWk[0].ms).getDay()===3,'typed weekly weight replaces the week\'s daily readings with one Wednesday point');
+  ok(ser.some(function(p){return p.w===195;}),'weeks without a typed weight keep their daily readings');
+  // trend from typed weeks only
+  store.clear();
+  sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(3),{wt:192});sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(2),{wt:191});sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:190});
+  var wt=sandbox.weightTrend();ok(wt&&Math.abs(wt.ratePerWeek+1)<0.05&&wt.current===190,'three typed weekly weights give a -1.0 lb/wk trend ('+(wt&&wt.ratePerWeek)+')');
+  ok(sandbox.latestBodyWeightLb()===190,'latest body weight comes from the typed weeks');
+  // nutrition: typed week wins over synced daily values; other weeks untouched
+  store.clear();
+  for(i=0;i<7;i++){var dd=new Date(sun(2));dd.setDate(dd.getDate()+i);hset(dd,{dietKcal:3000,activeKcal:400,restKcal:1800,protein:90});}
+  var dn=new Date(sun(3));hset(dn,{dietKcal:2600,activeKcal:400,restKcal:1800,protein:100});
+  sandbox.cronWkSet(2000,'168','2500',sandbox.cronWkKeyAgo(2),{tgt:2100});
+  var n2=sandbox.nutritionWeek(sun(2).getTime(),sun(2).getTime()+6*864e5);
+  ok(n2.typed&&n2.caloriesIn===2000&&n2.caloriesOut===2500&&n2.deficit===500&&n2.protein===168,'nutritionWeek: typed averages replace the synced daily ones');
+  var n3=sandbox.nutritionWeek(sun(3).getTime(),sun(3).getTime()+6*864e5);
+  ok(!n3.typed&&n3.caloriesIn===2600,'nutritionWeek: a week with nothing typed still uses the daily sync');
+  var wr=sandbox.weeklyReview(sandbox.flWeekDates(-2));
+  ok(wr.nut.typed&&wr.prot.typed&&wr.prot.sum===168,'weekly review uses the typed week (deficit and protein)');
+  ok(/typed weekly average/.test(sandbox.weeklyReviewHTML({},sandbox.flWeekDates(-2))),'weekly review says the numbers are typed averages');
+  ok(sandbox.flWeekSummary(-2).proteinAvgG===168&&sandbox.flWeekSummary(-2).deficitKcalPerDay===500,'fat-loss week summary (Coach) carries the typed values');
+  // over/under target text
+  var h=sandbox.cronWkHTML(2,true);
+  ok(/100 under the 2,100 target/.test(h)&&/Weekly averages/.test(h)&&!/cronWkPick\(this/.test(h)&&/id="cronWt"/.test(h)&&/id="cronTgt"/.test(h),'weekly form shows weight + target fields, over/under, and no week picker on the Week tab');
+  sandbox.cronWkSet(2300,'','2500',sandbox.cronWkKeyAgo(2),{tgt:2200});ok(/100 over the 2,200 target/.test(sandbox.cronWkHTML(2,true)),'over target is described');
+  // calibration from typed weeks
+  store.clear();
+  [3,2,1].forEach(function(a,ix){sandbox.cronWkSet(2000,'','2500',sandbox.cronWkKeyAgo(a),{wt:192-ix});});
+  var c=sandbox.deficitCalibration();ok(c.ok&&c.weekly&&Math.abs(c.reported-500)<1&&Math.abs(c.actual-500)<1&&Math.abs(c.gap)<1,'calibration from 3 typed weeks: reported 500 = scale 500');
+  [3,2,1].forEach(function(a,ix){sandbox.cronWkSet(2000,'','3000',sandbox.cronWkKeyAgo(a),{wt:192-ix});});
+  c=sandbox.deficitCalibration();ok(c.ok&&Math.abs(c.reported-1000)<1&&Math.abs(c.gap-500)<1,'calibration flags a typed-burn gap of ~500 kcal/day');
+  store.clear();[2,1].forEach(function(a,ix){sandbox.cronWkSet(2000,'','2500',sandbox.cronWkKeyAgo(a),{wt:192-ix});});
+  ok(!sandbox.deficitCalibration().ok,'calibration needs 3 consecutive typed weeks');
+  store.clear();[4,2,1].forEach(function(a,ix){sandbox.cronWkSet(2000,'','2500',sandbox.cronWkKeyAgo(a),{wt:192-ix});});
+  ok(!sandbox.deficitCalibration().ok,'a gap in the typed weeks breaks the run');
+  // Coach gets weight + target
+  store.clear();sandbox.cronWkSet(2000,'150','2500',sandbox.cronWkKeyAgo(1),{wt:190,tgt:2100});
+  var ct=sandbox.coachApplyTyped({}).cronometerTyped;ok(ct&&ct.avgWeightLb===190&&ct.targetKcal===2100,'Coach payload carries typed weight and target');
+  ok(/Weekly numbers/.test(html)&&/weekOffset<=0\)h\+='<div class="sec"><div class="sec-lbl">Weekly numbers/.test(html),'Week tab has the weekly-numbers card');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
 // ---- weight trend uses weekly means, not raw single weigh-ins ----
 (function(){
   var _s=new Map(store);store.clear();
@@ -2451,7 +2506,7 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   ok(sandbox.cronWkCurrent()===null,'with only 2- and 3-week-old entries nothing is current');
   sandbox.cronWkSet('2050','','2400',sandbox.cronWkKeyAgo(1));ok(sandbox.cronWkCurrent().kcal===2050,'last week\'s entry counts when this week has none');
   ok(sandbox.isBackupKey('cron_wk'),'cron_wk is included in export/import');
-  sandbox.cronWkSet('2000','','2300');var h=sandbox.cronWkHTML();ok(/Cronometer weekly averages/.test(h)&&/Health sync eaten/.test(h)&&/gap/.test(h)&&/Last week/.test(h)&&/This week/.test(h),'Fat-Loss card shows the week picker, typed values and gap vs sync');
+  sandbox.cronWkSet('2000','','2300');var h=sandbox.cronWkHTML();ok(/Weekly averages/.test(h)&&/Health sync eaten/.test(h)&&/gap/.test(h)&&/Last week/.test(h)&&/This week/.test(h),'Fat-Loss card shows the week picker, typed values and gap vs sync');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- copy-report button gives visible feedback ----
