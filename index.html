@@ -1876,7 +1876,6 @@ function floorProgress(vd){var dow=vd.getDay(),wknd=(dow===0||dow===6);
   // The workout floor unit is day-aware: on a lift day (a split is scheduled) the LIFT is the
   // requirement and cardio is bonus; on a cardio/Zone-2 day (Tue/Thu, no split) cardio fills it.
   if(!wknd)unit(woTagForDow(dow)?!!state.lift:cardioDoneToday());
-  unit(calDoneOn(state,vd));
   unit(!!state.vit);
   return {done:done,total:total,pct:total?Math.round(done/total*100):0,complete:done>=total,wknd:wknd};}
 /* Compact hero: a small floor ring beside a slim mantra bar, one row, so the day fits on one screen. */
@@ -1914,7 +1913,7 @@ function floorCardHTML(vd){var dow=vd.getDay(),wknd=(dow===0||dow===6),h='';
   h+=walksHTML(WALKS3);
   if(wknd)h+='<div class="floor-hint">2 walks for the win · a 3rd is bonus</div>';
   if(!wknd)h+='<div class="cgrid c2">'+floorBtn('Stretch',state.mob>=1,"setView('stretch')")+moveBtnHTML(vd)+'</div>';
-  h+='<div class="cgrid c2">'+floorBtn('Calories',calDoneOn(state,vd),"calTap()",calSubLabel(vd))+floorBtn('Vitamins',!!state.vit,"toggleVit()")+'</div>';
+  h+='<div class="cgrid c1">'+floorBtn('Vitamins',!!state.vit,"toggleVit()")+'</div>';
   h+='</div></div>';
   return h;}
 /* Cardio counts as a BONUS whenever it isn't the day's main workout: on lift days (the lift is the
@@ -2128,11 +2127,6 @@ function cardioKcalOn(ds){var t=0,k;if(!ds)return 0;for(k in ds){if(ds.hasOwnPro
 function calCeiling(ds){return CAL_TARGET+Math.min(cardioKcalOn(ds)*CAL_CREDIT_RATE,CAL_CREDIT_CAP);}
 function calAuto(dt,ds){var hd=loadHealth(dt);if(!hd||!(typeof hd.dietKcal==='number'&&hd.dietKcal>0)||dayEnergyPartial(dt))return null;var c=calCeiling(ds);return {kcal:hd.dietKcal,ceiling:c,ok:hd.dietKcal<=c};}
 function calDoneOn(ds,dt){if(!ds)return false;if(ds.caltgt===true)return true;if(ds.caltgt===false)return false;if(!dt)return false;var a=calAuto(dt,ds);return !!(a&&a.ok);}
-function calTap(){if(dayLocked())return;var vd=getDateForDow(viewDow),a=calAuto(vd,state),want=!calDoneOn(state,vd);if(a&&want===a.ok)delete state.caltgt;else state.caltgt=want;save();renderDay();}
-function calSubLabel(vd){var hd=loadHealth(vd),f=function(n){return Math.round(n).toLocaleString();};
-  if(state.caltgt===true||state.caltgt===false)return 'manual';
-  var a=calAuto(vd,state);if(a)return f(a.kcal)+' / '+f(a.ceiling);
-  if(hd&&typeof hd.dietKcal==='number'&&hd.dietKcal>0)return f(hd.dietKcal)+' so far';return '';}
 /* Count of days in the viewed week the metric was done, plus a per-day (Sun→Sat) hit row. */
 function metricWeek(wd,done){var hit=0,cells=[];for(var i=0;i<7;i++){var dt=new Date(wd[i]);dt.setHours(0,0,0,0);var d=done(loadStateForDate(dt),dt);if(d)hit++;cells.push({dow:dt.getDay(),hit:d});}return {hit:hit,cells:cells};}
 /* One count per week for the last nWeeks (oldest first, current week last). */
@@ -2146,7 +2140,25 @@ function bcDots(cells){var h='<div class="bc-dots">';for(var i=0;i<cells.length;
 function seriesAvg(series){var s=0;for(var i=0;i<series.length;i++)s+=series[i].count;return series.length?Math.round(s/series.length*10)/10:0;}
 function weekBars(series,target,showAvg){var max=target,i;for(i=0;i<series.length;i++)if(series[i].count>max)max=series[i].count;if(max<1)max=1;var H=46,bars='',mos='',prevM=-1;for(i=0;i<series.length;i++){var s=series[i],ph=Math.max(2,Math.round(s.count/max*H)),cur=(s.wkAgo===0);bars+='<div class="wk-bar-wrap"><div class="wk-bval'+(cur?' cur':'')+'">'+(s.count>0?s.count:'')+'</div><div class="wk-bar'+(cur?' cur':'')+'" style="height:'+ph+'px"></div></div>';var mo=s.sun.getMonth();mos+='<div class="wk-mo">'+(mo!==prevM?MONTHS_S[mo]:'')+'</div>';prevM=mo;}var cap=(showAvg?('avg '+seriesAvg(series)+'/wk &middot; '):'')+'last '+series.length+' wks &middot; target '+target;return '<div class="wk-wrap"><div class="wk-chart"><div class="wk-tline" style="bottom:'+Math.round(target/max*H)+'px"></div>'+bars+'</div><div class="wk-molabels">'+mos+'</div><div class="wk-cap">'+cap+'</div></div>';}
 function bcCard(name,cnt,target,wkw,avg,nwks,dots,chart,extra){var ok=cnt>=target;return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">'+name+'</div><div class="bc-right"><div class="bc-count'+(ok?' ok':'')+'"><span class="bc-cn">'+cnt+'</span><span class="bc-ct"> / '+target+' '+wkw+'</span></div><div class="bc-avg">avg '+avg+'/wk &middot; '+nwks+' wks</div></div></div>'+dots+chart+(extra||'')+'</div>';}
-function bigThreeHTML(wd){var mets=[{name:'Workouts',done:woDoneOn,target:3},{name:'Cardio',done:cardioDoneOn,target:5},{name:'Calories',done:calDoneOn,target:7}];var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';for(var m=0;m<mets.length;m++){var mt=mets[m],wk=metricWeek(wd,mt.done),ser=weeklyMetricSeries(mt.done,WK_CHART_WEEKS),extra='';if(mt.name==='Cardio')extra='<div class="wk-sublbl">Zone 2 minutes / week</div>'+weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true);h+=bcCard(mt.name,wk.hit,mt.target,wkw,seriesAvg(ser),ser.length,bcDots(wk.cells),weekBars(ser,mt.target,false),extra);}h+='</div>';return h;}
+/* Calories are judged WEEKLY: the week's average eaten vs its target. Source: the typed weekly record
+   (cron_wk kcal + tgt) wins; otherwise the synced daily average once 3+ days have intake (target = CAL_TARGET).
+   The old daily tick (state.caltgt) and the cardio credit no longer feed anything; old data is left untouched. */
+function calWeekInfo(sun){var e=cronWkLoad()[cronWkStr(sun)];
+  if(e&&e.kcal>0){var t=e.tgt>0?e.tgt:CAL_TARGET;return {kcal:e.kcal,tgt:t,ok:e.kcal<=t,typed:true};}
+  var sat=new Date(sun);sat.setDate(sun.getDate()+6);var td=new Date();td.setHours(0,0,0,0);if(sat>td)sat=td;if(sat<sun)return null;
+  var n=nutritionSummary(sun.getTime(),sat.getTime());if(!n||!(n.dietDays>=3)||!(n.caloriesIn>0))return null;
+  return {kcal:n.caloriesIn,tgt:CAL_TARGET,ok:n.caloriesIn<=CAL_TARGET,typed:false,days:n.dietDays};}
+function calWeekCardHTML(wd){var sun=new Date(wd[0]);sun.setHours(0,0,0,0);var cur=calWeekInfo(sun),f=function(n){return Math.round(n).toLocaleString();},wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());
+  var right,sub;
+  if(cur){var d=Math.round(cur.kcal-cur.tgt);right='<div class="bc-count'+(cur.ok?' ok':'')+'"><span class="bc-cn">'+f(cur.kcal)+'</span><span class="bc-ct"> / '+f(cur.tgt)+' avg '+wkw+'</span></div>';
+    sub=(d<=0?f(-d)+' under':f(d)+' over')+' &middot; '+(cur.typed?'typed weekly average':'synced, '+cur.days+' days');}
+  else{right='<div class="bc-count"><span class="bc-ct">no average '+wkw+'</span></div>';sub=weekOffset<=0?'Add it under Weekly numbers below':'';}
+  var dots='<div class="bc-dots">',hit=0,have=0,N=8;
+  for(var w=-(N-1);w<=0;w++){var s2=new Date(sun);s2.setDate(sun.getDate()+w*7);var inf=calWeekInfo(s2);if(inf){have++;if(inf.ok)hit++;}
+    dots+='<div class="bc-day"><div class="bc-dot'+(inf&&inf.ok?' hit':'')+'">'+(inf&&inf.ok?'&#10003;':'')+'</div><div class="bc-dl">'+s2.getDate()+'</div></div>';}
+  dots+='</div>';
+  return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">Calories</div><div class="bc-right">'+right+'<div class="bc-avg">'+sub+'</div></div></div>'+dots+'<div class="wk-cap">'+hit+' of '+have+' weeks on target &middot; last '+N+' wks &middot; week-start dates</div></div>';}
+function bigThreeHTML(wd){var mets=[{name:'Workouts',done:woDoneOn,target:3},{name:'Cardio',done:cardioDoneOn,target:5},{name:'Calories'}];var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';for(var m=0;m<mets.length;m++){var mt=mets[m];if(mt.name==='Calories'){h+=calWeekCardHTML(wd);continue;}var wk=metricWeek(wd,mt.done),ser=weeklyMetricSeries(mt.done,WK_CHART_WEEKS),extra='';if(mt.name==='Cardio')extra='<div class="wk-sublbl">Zone 2 minutes / week</div>'+weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true);h+=bcCard(mt.name,wk.hit,mt.target,wkw,seriesAvg(ser),ser.length,bcDots(wk.cells),weekBars(ser,mt.target,false),extra);}h+='</div>';return h;}
 /* Steps card (Week page): the viewed week's daily steps from Health vs the target, and the last 5 weeks' per-day average. */
 function stepsDay(dt){var h=loadHealth(dt);return(h&&typeof h.steps==='number')?h.steps:null;}
 function weeklyStepsSeries(n){var t=new Date();t.setHours(0,0,0,0);var out=[];for(var w=-(n-1);w<=0;w++){var sun=new Date(t);sun.setDate(t.getDate()-t.getDay()+w*7);var sum=0,c=0;for(var d=0;d<7;d++){var dt=new Date(sun);dt.setDate(sun.getDate()+d);var v=stepsDay(dt);if(v!=null&&dt.getTime()<=Date.now()){sum+=v;c++;}}out.push({wkAgo:-w,count:c?Math.round(sum/c):0,sun:sun,days:c});}return out;}
