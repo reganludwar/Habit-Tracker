@@ -74,7 +74,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .sec{margin:20px 16px 0}
 .sec-lbl{font-size:0.6875rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;padding:0 2px;margin-bottom:8px}
 .sec-card{background:var(--card);border:1px solid var(--border);overflow:hidden}
-.dsec{margin:8px 16px 0}
+.dsec{margin:6px 16px 0}
 .dsec:first-child{margin-top:10px}
 .dsec .stand-grid,.dsec .cgrid{border-top:1px solid var(--border)}
 .dsec .stand-grid:first-child,.dsec .cgrid:first-child{border-top:none}
@@ -156,7 +156,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wl-weigh input{flex:1;min-width:0;background:var(--surf);border:1px solid var(--border);color:var(--fg);font-size:0.9rem;padding:9px 10px;-webkit-appearance:none;border-radius:8px;outline:none;box-sizing:border-box}
 .wl-weigh button{flex-shrink:0;padding:0 16px;border:none;border-radius:8px;background:var(--accent);color:#000;font-size:0.82rem;font-weight:800;cursor:pointer}
 .wl-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
-.wl-strip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:11px 13px;cursor:pointer}
+.wl-strip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 12px;cursor:pointer}
 .wl-strip.good{border-color:var(--green)}
 .wl-strip.behind{border-color:var(--red)}
 .wl-strip-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -166,7 +166,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wl-strip-status{font-size:0.68rem;letter-spacing:.05em;text-transform:uppercase;font-weight:800;color:var(--muted)}
 .wl-strip.good .wl-strip-status{color:var(--green)}
 .wl-strip.behind .wl-strip-status{color:var(--red)}
-.wl-strip-bar{height:6px;border-radius:4px;background:var(--border);overflow:hidden;margin:7px 0 5px}
+.wl-strip-bar{height:6px;border-radius:4px;background:var(--border);overflow:hidden;margin:5px 0 4px}
 .wl-strip-fill{height:100%;background:var(--green);border-radius:4px}
 .wl-strip-sub{font-size:0.7rem;color:var(--muted)}
 .fl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -174,21 +174,21 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .fl-chip b{color:var(--muted);cursor:pointer;margin-left:4px;font-weight:700}
 /* Day v2 — mantra, ring, floor */
 .day-hero{display:flex;align-items:center;gap:13px}
-.hero-ring{position:relative;width:100px;height:100px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.hero-ring .ring{width:100px;height:100px}
+.hero-ring{position:relative;width:84px;height:84px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.hero-ring .ring{width:84px;height:84px}
 .ring-track{fill:none;stroke:var(--border);stroke-width:8}
 .ring-arc{fill:none;stroke:var(--green);stroke-width:8;stroke-linecap:round;transition:stroke-dasharray .5s ease}
 .hero-ring .ring-center{position:absolute;text-align:center;line-height:1}
-.hr-num{font-size:1.55rem;font-weight:800;letter-spacing:-.02em}
+.hr-num{font-size:1.35rem;font-weight:800;letter-spacing:-.02em}
 .hr-num span{font-size:0.8rem;font-weight:600;color:var(--muted)}
 .hr-check{font-size:1.9rem;font-weight:800;color:var(--green);line-height:1}
-.mantra{flex:1;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 13px;cursor:pointer;-webkit-user-select:none;user-select:none;transition:background .2s,border-color .2s}
+.mantra{flex:1;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:7px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;transition:background .2s,border-color .2s}
 .mantra.done{background:rgba(77,184,133,.08);border-color:var(--green)}
-.mantra-q{font-size:0.86rem;font-weight:700;line-height:1.3;letter-spacing:.01em}
-.mantra-chk{font-size:0.66rem;color:var(--muted);margin-top:5px;letter-spacing:.03em}
+.mantra-q{font-size:0.8rem;font-weight:700;line-height:1.25;letter-spacing:.01em}
+.mantra-chk{font-size:0.66rem;color:var(--muted);margin-top:3px;letter-spacing:.03em}
 .mantra.done .mantra-chk{color:var(--green);font-weight:700}
 .sec-btns{padding:10px}
-.min-line{margin:6px 16px 0;text-align:center;font-size:0.75rem;color:var(--muted)}
+.min-line{margin:4px 12px 0;text-align:center;font-size:0.68rem;color:var(--muted)}
 .min-line .on{color:var(--green)}
 .min-line.done{color:var(--green);font-weight:700}
 .floor-hint{font-size:0.72rem;color:var(--muted);text-align:center;margin-top:8px}
@@ -249,7 +249,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .drow:last-child{border-bottom:none}
 .drow .rname{font-size:0.8125rem;flex:1}
 .mtime{font-size:0.6875rem;color:var(--muted);text-align:right;padding-left:12px;white-space:nowrap}
-.cgrid{display:grid;gap:8px;padding:8px 16px}
+.cgrid{display:grid;gap:8px;padding:6px 12px}
 .cgrid.c1{grid-template-columns:1fr}
 .cgrid.c2{grid-template-columns:1fr 1fr}
 .cgrid.c3{grid-template-columns:1fr 1fr 1fr}
@@ -1023,19 +1023,19 @@ body.wo-paged #settingsWrap,body.wo-paged #dataWrap,body.wo-paged #resetWrap{dis
 .urge-mirror{font-size:0.8125rem;color:var(--muted);background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-top:14px}
 .urge-mirror b{color:var(--accent)}
 /* ===================== AURORA THEME LAYER ===================== */
-body{background:var(--bgimg);background-attachment:fixed;padding-bottom:calc(var(--safe-bot) + 104px)}
+body{background:var(--bgimg);background-attachment:fixed;padding-bottom:calc(var(--safe-bot) + 96px)}
 /* glassy sticky header */
 .hdr{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--glassbd)}
 .day-name,.week-title{letter-spacing:-.02em}
 .nav-btn{border-radius:14px;background:var(--glass);border:1px solid var(--glassbd)}
 .nav-btn:active{background:var(--grad);color:var(--onacc)}
 /* floating glass bottom tab bar */
-.view-tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bot) + 12px);
+.view-tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bot) + 4px);
   width:min(434px,93vw);z-index:120;display:flex;gap:4px;margin:0;
   background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
   border:1px solid var(--glassbd);border-radius:24px;padding:8px;box-shadow:var(--glow)}
 /* soft blur-fade under the floating tab bar so page content (Lock day, cards) doesn't show crisp around it */
-body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--safe-bot) + 92px);z-index:105;pointer-events:none;
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--safe-bot) + 84px);z-index:105;pointer-events:none;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(to top,#000 45%,transparent);mask-image:linear-gradient(to top,#000 45%,transparent)}
 .vtab{border:none;border-radius:16px;background:transparent;padding:11px 3px;transition:all .18s}
@@ -1882,8 +1882,8 @@ function floorCardHTML(vd){var dow=vd.getDay(),wknd=(dow===0||dow===6),h='';
   h+='<div class="dsec"><div class="sec-lbl">Today’s Floor</div><div class="sec-card sec-btns">';
   h+=walksHTML(WALKS3);
   if(wknd)h+='<div class="floor-hint">2 walks for the win · a 3rd is bonus</div>';
-  if(!wknd)h+='<div class="cgrid c2" style="margin-top:8px">'+floorBtn('Stretch',state.mob>=1,"setView('stretch')")+moveBtnHTML(vd)+'</div>';
-  h+='<div class="cgrid c2" style="margin-top:8px">'+floorBtn('Calories',calDoneOn(state,vd),"calTap()",calSubLabel(vd))+floorBtn('Vitamins',!!state.vit,"toggleVit()")+'</div>';
+  if(!wknd)h+='<div class="cgrid c2">'+floorBtn('Stretch',state.mob>=1,"setView('stretch')")+moveBtnHTML(vd)+'</div>';
+  h+='<div class="cgrid c2">'+floorBtn('Calories',calDoneOn(state,vd),"calTap()",calSubLabel(vd))+floorBtn('Vitamins',!!state.vit,"toggleVit()")+'</div>';
   h+='</div></div>';
   return h;}
 /* Cardio counts as a BONUS whenever it isn't the day's main workout: on lift days (the lift is the
