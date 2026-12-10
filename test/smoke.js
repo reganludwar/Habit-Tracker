@@ -1900,26 +1900,28 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   var _snap=new Map(store);store.clear();
   var _s=sandbox.state,_gv={viewDow:sandbox.viewDow,weekOffset:sandbox.weekOffset,viewMode:sandbox.viewMode};
   var mon=sandbox.getDateForDow(1),sun=sandbox.getDateForDow(0);
-  // empty weekday floor = 8 units (mantra · stretch · 3 walks · move · calories · vitamins)
+  // empty weekday floor = 7 units (mantra · stretch · 3 walks · move · vitamins; calories is weekly now)
   sandbox.state={};
   var f0=sandbox.floorProgress(mon);
-  ok(f0.total===8&&f0.done===0&&f0.complete===false&&f0.wknd===false,'weekday floor is 8 units, starts empty');
+  ok(f0.total===7&&f0.done===0&&f0.complete===false&&f0.wknd===false,'weekday floor is 7 units, starts empty');
   // a full weekday floor completes the ring
   sandbox.state={mantra:true,mob:1,w_dog:true,w_wife:true,w_eve:true,lift:true,caltgt:true,vit:true};
   var f1=sandbox.floorProgress(mon);
-  ok(f1.done===8&&f1.complete===true&&f1.pct===100,'a fully done weekday floor completes the ring (8/8)');
+  ok(f1.done===7&&f1.complete===true&&f1.pct===100,'a fully done weekday floor completes the ring (7/7)');
+  sandbox.state={mantra:true,mob:1,w_dog:true,w_wife:true,w_eve:true,lift:true,vit:true,caltgt:false};
+  ok(sandbox.floorProgress(mon).complete===true,'the old daily calorie flag no longer affects the floor');
   // on a LIFT day the lift is the workout floor unit — cardio alone does NOT complete it (cardio is bonus)
   sandbox.state={mantra:true,mob:1,w_dog:true,w_wife:true,w_eve:true,c_incl:true,caltgt:true,vit:true};
   ok(sandbox.floorProgress(mon).complete===false,'on a lift day, cardio alone does NOT complete the floor — the lift is the workout unit');
   // on a CARDIO day (Tue/Thu, no split scheduled) cardio IS the workout floor unit
   ok(sandbox.floorProgress(sandbox.getDateForDow(2)).complete===true,'on a cardio day, cardio satisfies the workout floor unit');
-  // weekend floor = 5 units (mantra · 2 walks · calories · vitamins); stretch & move don't apply
+  // weekend floor = 4 units (mantra · 2 walks · vitamins); stretch & move don't apply
   sandbox.state={mantra:true,w_dog:true,w_wife:true,caltgt:true,vit:true};
   var f2=sandbox.floorProgress(sun);
-  ok(f2.total===5&&f2.done===5&&f2.complete===true&&f2.wknd===true,'weekend floor is 5 units and completes with mantra + 2 walks + calories + vitamins');
+  ok(f2.total===4&&f2.done===4&&f2.complete===true&&f2.wknd===true,'weekend floor is 4 units and completes with mantra + 2 walks + vitamins');
   // a 3rd weekend walk is bonus — walks cap at 2, doesn't over-count
   sandbox.state={mantra:true,w_dog:true,w_wife:true,w_eve:true,caltgt:true,vit:true};
-  ok(sandbox.floorProgress(sun).done===5,'a 3rd weekend walk is bonus (walk units cap at 2)');
+  ok(sandbox.floorProgress(sun).done===4,'a 3rd weekend walk is bonus (walk units cap at 2)');
   // dayCheck toggles a floor flag; the Day page renders the mantra banner + ring
   sandbox.state={};sandbox.dayCheck('caltgt');
   ok(sandbox.state.caltgt===true,'dayCheck toggles the calorie-target floor flag');
@@ -2400,13 +2402,22 @@ ok(/class="reset-btn sync-btn" onclick="healthSyncNow\(\)">[^<]*Sync Apple Healt
   // today: only judged after the day is complete
   sandbox.ingestHealth({date:ymd(ago(0)),dietKcal:1500});
   sandbox.DAY_COMPLETE_HOUR=25;ok(sandbox.calAuto(ago(0),{})===null&&sandbox.calDoneOn({},ago(0))===false,'calorie: today is not auto-judged before the day is complete');
-  ok(/so far/.test(function(){sandbox.viewDow=ago(0).getDay();sandbox.weekOffset=0;sandbox.state={};return sandbox.calSubLabel(ago(0));}()),'calorie: the button shows a running total while the day is open');
   sandbox.DAY_COMPLETE_HOUR=0;ok(sandbox.calDoneOn({},ago(0))===true,'calorie: once complete, today is judged');
-  // tap: stores an override only when it differs from auto
-  sandbox.viewDow=ago(0).getDay();sandbox.weekOffset=0;sandbox.state={};
-  sandbox.calTap();ok(sandbox.state.caltgt===false,'calorie tap: auto says done -> a tap stores a manual "no"');
-  sandbox.calTap();ok(sandbox.state.caltgt===undefined,'calorie tap: tapping back to the auto result clears the override');
-  sandbox.state={};sandbox.ingestHealth({date:ymd(ago(0)),dietKcal:3000});sandbox.calTap();ok(sandbox.state.caltgt===true,'calorie tap: over target -> a tap stores a manual "yes"');
+  // PR2: calories is judged weekly (typed avg vs target, else the synced average from 3+ days)
+  (function(){var sun=ago(0);sun.setDate(sun.getDate()-sun.getDay());sun.setHours(0,0,0,0);var wk=function(o){var d=new Date(sun);d.setDate(sun.getDate()+o*7);return d;},_s2=new Map(store);store.clear();
+    ok(sandbox.calWeekInfo(wk(-3))===null,'weekly calories: no data -> null');
+    sandbox.cronWkSet(2050,null,2650,sandbox.cronWkStr(wk(-1)),{tgt:2100});var a=sandbox.calWeekInfo(wk(-1));
+    ok(a&&a.typed&&a.ok&&a.tgt===2100&&a.kcal===2050,'weekly calories: typed average under its own target passes');
+    sandbox.cronWkSet(2300,null,2650,sandbox.cronWkStr(wk(-2)),{tgt:2100});a=sandbox.calWeekInfo(wk(-2));
+    ok(a&&!a.ok&&a.tgt===2100,'weekly calories: typed average over target fails');
+    sandbox.cronWkSet(2150,null,2650,sandbox.cronWkStr(wk(-4)));a=sandbox.calWeekInfo(wk(-4));
+    ok(a&&a.tgt===sandbox.CAL_TARGET&&a.ok,'weekly calories: no typed target falls back to CAL_TARGET');
+    var h=sandbox.calWeekCardHTML(function(){var w=[];for(var i=0;i<7;i++){var d=new Date(wk(-1));d.setDate(d.getDate()+i);w.push(d);}return w;}());
+    ok(/Calories/.test(h)&&/2,050/.test(h)&&/typed weekly average/.test(h)&&/of \d weeks on target/.test(h),'weekly calories card shows the average, its source and the on-target count');
+    sandbox.weekOffset=0;h=sandbox.calWeekCardHTML(function(){var w=[];for(var i=0;i<7;i++){var d=new Date(sun);d.setDate(d.getDate()+i);w.push(d);}return w;}());
+    ok(/no average/.test(h)&&/Weekly numbers/.test(h),'weekly calories card nudges when this week has no average');
+    ok(!/calTap/.test(sandbox.floorCardHTML(sandbox.getDateForDow(1)))&&/Vitamins/.test(sandbox.floorCardHTML(sandbox.getDateForDow(1))),'the Day floor no longer has a Calories tile');
+    store.clear();_s2.forEach(function(v,k){store.set(k,v);});})();
   sandbox.DAY_COMPLETE_HOUR=18;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
