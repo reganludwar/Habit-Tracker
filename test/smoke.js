@@ -576,39 +576,14 @@ ok(sandbox.woRestEndAt-endBefore===30000,'woRestAdd extends the deadline by 30s'
 ok(sandbox.woRestRemain>=88&&sandbox.woRestRemain<=90,'remaining recomputed from the deadline (~90s)');
 sandbox.woRestEnd();
 
-// ===== v8: Apple Health (Shortcuts bridge) =====
+// ===== v8: old Apple Health day records stay in backups =====
 ok(sandbox.isBackupKey('hl_2026_6_1'),'hl_* health keys are included in backups');
-// ingest a single day
-sandbox.localStorage.removeItem('hl_2026_6_1');
-var nIn=sandbox.ingestHealth({date:'2026-06-01',steps:8231,walkMin:42,weightLb:181.4,sleepHr:7.2});
-ok(nIn===1,'ingestHealth stores one day');
-var hd=JSON.parse(sandbox.localStorage.getItem('hl_2026_6_1'));
-ok(hd&&hd.steps===8231&&hd.weightLb===181.4&&hd.sleepHr===7.2,'health fields parsed and stored');
-// merge: a second payload updates only provided fields, keeps the rest
-sandbox.ingestHealth({date:'2026-6-1',steps:9000});
-var hd2=JSON.parse(sandbox.localStorage.getItem('hl_2026_6_1'));
-ok(hd2.steps===9000&&hd2.weightLb===181.4,'re-ingest merges (updates steps, keeps weight)');
-// array of days + alternate date separators
-var nArr=sandbox.ingestHealth([{date:'2026-06-02',steps:5000},{date:'2026/6/3',exerciseMin:30}]);
-ok(nArr===2&&sandbox.localStorage.getItem('hl_2026_6_2')&&sandbox.localStorage.getItem('hl_2026_6_3'),'array ingest + mixed date separators');
-// junk / no numeric fields ignored
-ok(sandbox.ingestHealth({date:'2026-6-9',steps:'abc'})===0,'non-numeric payload ignored');
 // finished workout summary no longer offers an Apple Health export
 sandbox.localStorage.removeItem(sandbox.woKeyForDow(1));sandbox.viewDow=1;sandbox.weekOffset=0;sandbox.woSession=null;sandbox.woEditing=false;sandbox.renderWorkout();
 sandbox.woFinish();
 ok(!/wo-health/.test(sandbox.document.getElementById('root').innerHTML)&&!/shortcuts:\/\/run-shortcut/.test(sandbox.document.getElementById('root').innerHTML),'finished workout no longer offers Add to Apple Health');
 sandbox.localStorage.removeItem('hl_2026_6_1');sandbox.localStorage.removeItem('hl_2026_6_2');sandbox.localStorage.removeItem('hl_2026_6_3');
 
-// ===== expanded Apple Health read: broad fields + forgiving names/units/paste =====
-sandbox.localStorage.removeItem('hl_2026_6_4');
-// natural Health sample names, mixed units, and a fraction-style percent all land
-var nAl=sandbox.ingestHealth({date:'2026-06-04','Body Mass':164.3,'Active Energy':'512 kcal','Apple Exercise Time':'47 min','Heart Rate Variability':'48 ms','Blood Oxygen':0.97,'Body Fat':0.182,'VO2 Max':41.6,'Flights Climbed':12,steps:'8,421'});
-ok(nAl===1,'ingestHealth accepts a broad, naturally-named payload');
-var hA=JSON.parse(sandbox.localStorage.getItem('hl_2026_6_4'));
-ok(hA.weightLb===164.3&&hA.activeKcal===512&&hA.exerciseMin===47&&hA.hrv===48,'aliases + unit-stripping map to canonical fields');
-ok(hA.spo2===97&&hA.bodyFatPct>18&&hA.bodyFatPct<18.3,'0-1 fractions for SpO2 / body fat convert to percent');
-ok(hA.vo2max===41.6&&hA.flights===12&&hA.steps===8421,'VO2max, flights, and comma-formatted steps parse');
-sandbox.localStorage.removeItem('hl_2026_6_4');
 
 // ===== v9: PWA foundation (manifest/sw assets + backup reminder) =====
 var fsx=require('fs');
@@ -663,8 +638,6 @@ ok(/wo-prog/.test(_proghtml)&&/wo-prog-meta/.test(_proghtml),'progress strip ren
 ok(/wo-pr-chip/.test(_proghtml),'PR badge shows inside the progress strip (not on the exercise header)');
 ok(!/wo-pr-chip/.test(sandbox.woExHTML(sandbox.woSession.exercises[0],0).replace(_proghtml,'')),'PR badge is not inline on the exercise name');
 // consistency score blends habits 0..100
-ok(sandbox.consistencyScore({wo:3,mob:5,food:7,runs:2,stand:10})===100,'consistency score caps at 100 when all targets met');
-ok(sandbox.consistencyScore({wo:0,mob:0,food:0,runs:0,stand:0})===0,'consistency score is 0 with nothing logged');
 ok(typeof sandbox.scoreLabel(90)==='string'&&sandbox.scoreLabel(90)==='Dialed in','scoreLabel maps high scores');
 // test trend: improving reps shows a green up-arrow; lower-is-better polarity respected
 sandbox.localStorage.setItem('test_log',JSON.stringify({t_pl:[{date:'2026-03-20',value:12},{date:'2026-03-10',value:9}],t_5k:[{date:'2026-03-20',value:1400},{date:'2026-03-10',value:1500}]}));
@@ -1199,39 +1172,35 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   store.clear();seed(0,6.5,6);
   var rd2=sandbox.woReadiness();
   ok(rd2.deload===false&&/room to push/i.test(rd2.status),'a low-RPE week reads as fresh with room to push');
-  // bodyweight series from Apple Health imports, oldest→newest
+  // bodyweight series from typed weekly weights, oldest→newest
   store.clear();
-  var d1=new Date();d1.setHours(0,0,0,0);d1.setDate(d1.getDate()-10);
-  var d2=new Date();d2.setHours(0,0,0,0);
-  store.set(sandbox.healthKeyForDate(d1),JSON.stringify({weightLb:190}));
-  store.set(sandbox.healthKeyForDate(d2),JSON.stringify({weightLb:187}));
+  sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(2),{wt:190});sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:187});
   var ws=sandbox.woWeightSeries(90);
-  ok(ws.length===2&&ws[0].w===190&&ws[1].w===187,'woWeightSeries collects bodyweight readings chronologically');
+  ok(ws.length===2&&ws[0].w===190&&ws[1].w===187,'woWeightSeries collects typed weekly weights chronologically');
+  (function(){var t=new Date();sandbox.localStorage.setItem('hl_'+t.getFullYear()+'_'+(t.getMonth()+1)+'_'+t.getDate(),JSON.stringify({weightLb:250}));})();
+  ok(sandbox.woWeightSeries(90).length===2,'old synced hl_ weights are ignored');
   // coach payload carries trainingLoad; prompt references it
   store.clear();seed(0,8,6);
   sandbox.coachRange='this';sandbox.coachKind='workout';
   var cp=sandbox.coachPayload();
   ok(cp.trainingLoad&&typeof cp.trainingLoad.deloadRecommended==='boolean'&&cp.trainingLoad.weeks.length===4,'coachPayload carries trainingLoad (4 weeks + deload flag)');
   ok(/trainingLoad/.test(sandbox.coachPrompt(cp,null)),'coach prompt points the model at trainingLoad');
-  // Apple Health metrics feed the coach payload (recovery signals), summarized appropriately
+  // the typed weekly weight feeds the coach payload
+  sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:187});
   sandbox.coachRange='month';
-  var _hd0=new Date();_hd0.setHours(0,0,0,0);var _hd1=new Date(_hd0);_hd1.setDate(_hd0.getDate()-2);
-  store.set(sandbox.healthKeyForDate(_hd1),JSON.stringify({weightLb:189,restHr:52,steps:8000}));
-  store.set(sandbox.healthKeyForDate(_hd0),JSON.stringify({weightLb:187,restHr:56,steps:10000}));
   var cph=sandbox.coachPayload();
-  ok(cph.health&&cph.health.weightLb&&cph.health.weightLb.latest===187&&cph.health.weightLb.changeOverRange===-2,'coachPayload.health summarizes bodyweight (latest + change over range)');
-  ok(cph.health.restHr&&cph.health.restHr.avg===54&&cph.health.steps&&cph.health.steps.avgPerDay===9000,'coachPayload.health averages resting HR and reports steps per day');
+  ok(cph.health&&cph.health.weightLb&&cph.health.weightLb.latest===187,'coachPayload.health carries the latest typed weekly weight');
+  ok(!cph.health.restHr&&!cph.health.steps,'coachPayload.health no longer carries synced resting HR / steps');
   ok(/\bhealth\b/.test(sandbox.coachPrompt(cph,null)),'coach prompt references the health block');
-  // Nutrition from Cronometer -> Apple Health: capture macros + compute the energy-balance deficit
+  // Nutrition from the typed weekly averages: energy-balance deficit
   store.clear();
-  var _n0=new Date();_n0.setHours(0,0,0,0);var _n1=new Date(_n0);_n1.setDate(_n0.getDate()-1);
-  var _nutRec=JSON.stringify({dietKcal:2000,activeKcal:600,restKcal:1700,protein:170,carbs:180,fatG:70,fiber:32});
-  store.set(sandbox.healthKeyForDate(_n1),_nutRec);store.set(sandbox.healthKeyForDate(_n0),_nutRec);
+  sandbox.cronWkSet(2000,'170','2300',sandbox.cronWkKeyAgo(1),{wt:188});
   sandbox.coachRange='month';
   var cpn=sandbox.coachPayload();
-  ok(cpn.nutrition&&cpn.nutrition.avgCaloriesIn===2000&&cpn.nutrition.avgCaloriesOut===2300&&cpn.nutrition.avgDailyDeficit===300&&cpn.nutrition.inDeficit===true,'coachPayload.nutrition computes the energy-balance deficit (out 2300 - in 2000 = 300/day)');
-  ok(cpn.nutrition.proteinAvgG===170&&cpn.nutrition.proteinTargetG===170&&cpn.nutrition.fiberAvgG===32,'coachPayload.nutrition reports protein vs target and fiber');
-  ok(cpn.health&&cpn.health.protein&&cpn.health.protein.avgPerDay===170,'macros also land in coachPayload.health (protein avg/day)');
+  ok(cpn.nutrition&&cpn.nutrition.avgCaloriesIn===2000&&cpn.nutrition.avgCaloriesOut===2300&&cpn.nutrition.avgDailyDeficit===300&&cpn.nutrition.inDeficit===true,'coachPayload.nutrition computes the energy-balance deficit from the typed week (out 2300 - in 2000 = 300/day)');
+  ok(cpn.nutrition.proteinAvgG===170&&cpn.nutrition.proteinTargetG===170&&cpn.nutrition.fiberAvgG===undefined,'coachPayload.nutrition reports protein vs target and no fiber');
+  store.clear();ok(sandbox.coachPayload().nutrition===null,'with nothing typed there is no nutrition block (no synced fallback)');
+  store.clear();sandbox.cronWkSet(2000,'170','2300',sandbox.cronWkKeyAgo(1),{wt:188});sandbox.coachPayload();
   ok(/NUTRITION/.test(sandbox.coachPrompt(cpn,null)),'coach prompt asks about nutrition & energy balance');
   store.clear();
   // Readiness moved out of the week view; its helper still produces the deload nudge from data
@@ -1397,10 +1366,6 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   ok(exHTML.indexOf('<img src=y onerror')<0&&/&lt;img/.test(exHTML),'H2: a malicious exercise name is HTML-escaped in woExHTML');
   // L5: wo_trash is excluded from backups
   ok(sandbox.isBackupKey('wo_2026_6_1')&&!sandbox.isBackupKey('wo_trash'),'L5: wo_trash is excluded from the backup sweep');
-  // L8: out-of-range health dates are rejected
-  ok(sandbox.ingestHealth({date:'2026-99-99',steps:100})===0&&sandbox.ingestHealth({date:'2026-13-01',steps:1})===0,'L8: out-of-range health dates are rejected');
-  ok(sandbox.ingestHealth({date:'2026-06-13',steps:100})===1,'L8: a valid health date still ingests');
-  sandbox.localStorage.removeItem('hl_2026_6_13');
   // L3: the two time formatters agree
   ok(sandbox.fmtMMSSVal(90)===sandbox.fmtTime(90)&&sandbox.fmtMMSSVal(90)==='1:30','L3: fmtMMSSVal delegates to fmtTime');
   // L1/L2: dead functions are gone
@@ -1439,11 +1404,11 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   ok(sandbox.estCardioKcal({min:25.5,spd:2.5,incl:15,weightLb:186})>sandbox.estCardioKcal({min:25.5,spd:2.5,incl:0,weightLb:186}),'estCardioKcal: incline raises the burn');
   ok(sandbox.estCardioKcal({min:25.5,dist:1.06,incl:15,weightLb:186})>0,'estCardioKcal: derives speed from distance+time when speed is missing');
   ok(sandbox.estCardioKcal({min:0,spd:2.5,incl:15,weightLb:186})===null&&sandbox.estCardioKcal({min:25,spd:2.5,incl:15,weightLb:0})===null,'estCardioKcal: needs time + weight (null otherwise)');
-  // body-weight lookup: Body Weight test as fallback, recent Apple Health weight preferred
+  // body-weight lookup: Body Weight test as fallback, typed weekly weight preferred
   sandbox.localStorage.setItem('test_log',JSON.stringify({t_bw:[{date:sandbox.todayISO(),value:190}]}));
   ok(sandbox.latestBodyWeightLb()===190,'latestBodyWeightLb falls back to the Body Weight test result');
-  sandbox.localStorage.setItem(sandbox.healthKeyForDate(new Date()),JSON.stringify({weightLb:181}));
-  ok(sandbox.latestBodyWeightLb()===181,'latestBodyWeightLb prefers a recent Apple Health weight');
+  sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(0),{wt:181});
+  ok(sandbox.latestBodyWeightLb()===181,'latestBodyWeightLb prefers a typed weekly weight');
   // detail entry persists per-day under state, and summarizes
   sandbox.viewDow=2;sandbox.weekOffset=0;sandbox.loadState();
   sandbox.state={};sandbox.state['c_mill']=true;sandbox.cardioDetOpen='c_mill';sandbox.renderCardioSheet();
@@ -1812,8 +1777,7 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   sandbox.viewDow=1;sandbox.weekOffset=0;
   // weight trend: a descending series reads as losing (negative lb/week)
   var today=new Date();today.setHours(0,0,0,0);
-  function hkey(dt){return 'hl_'+dt.getFullYear()+'_'+(dt.getMonth()+1)+'_'+dt.getDate();}
-  for(var i=42;i>=0;i-=3){var dt=new Date(today);dt.setDate(today.getDate()-i);store.set(hkey(dt),JSON.stringify({weightLb:Math.round((189+i/42*5)*10)/10}));}
+  for(var i=6;i>=0;i--){sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(i),{wt:Math.round((189+i/6*5)*10)/10});}
   var wt=sandbox.weightTrend();
   ok(wt&&wt.ratePerWeek<0&&wt.current===189,'weightTrend reports the current weight and a negative (losing) weekly rate');
   // bonus incline treadmill: one-tap add appends a default session; undo removes it
@@ -1827,14 +1791,11 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   ok((sandbox.state.inclBonus||[]).length===_before,'undoBonusIncline removes the logged session');
   // the fat-loss card renders trend + deficit + levers, and the incline lever lights when a bonus is logged
   var mon=sandbox.getDateForDow(1);
-  store.set(hkey(mon),JSON.stringify({weightLb:189,protein:180,steps:11000,dietKcal:2000,activeKcal:600,restKcal:1700}));
+  sandbox.cronWkSet(2000,'180','2300',sandbox.cronWkKeyAgo(0),{wt:189});
   sandbox.loadState();
   var flh=sandbox.fatLossHTML(mon);
-  ok(/lb to 175/.test(flh)&&/Protein 180/.test(flh)&&/Steps 11k/.test(flh),'fatLossHTML shows weight-to-goal and hit protein/steps levers');
-  // food-logged auto-derives from Cronometer calories synced via Health (dietKcal), no manual check
-  ok(sandbox.foodLoggedOn(mon)===true,'foodLoggedOn is true when the day has Cronometer calories in Health');
-  var _noFood=sandbox.getDateForDow(3);store.set('hl_'+_noFood.getFullYear()+'_'+(_noFood.getMonth()+1)+'_'+_noFood.getDate(),JSON.stringify({steps:5000}));
-  ok(sandbox.foodLoggedOn(_noFood)===false,'foodLoggedOn is false for a day with Health data but no dietKcal');
+  ok(/lb to 175/.test(flh)&&/300 kcal\/day/.test(flh)&&/typed week/.test(flh),'fatLossHTML shows weight-to-goal and the typed-week deficit');
+  ok(!/Steps/.test(flh)&&!/Logged/.test(flh)&&!/Protein 1/.test(flh),'fatLossHTML no longer shows the synced Protein / Steps / Logged pills');
   ok(/fl-plus/.test(flh)&&/logBonusIncline\(\)/.test(flh),'fatLossHTML exposes the one-tap bonus incline button');
   sandbox.logBonusIncline();
   var flh2=sandbox.fatLossHTML(mon);
@@ -2125,65 +2086,30 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   store.clear();_snap.forEach(function(v,k){store.set(k,v);});
 })();
 
-// ===== Apple Health daily import: shared ingest + clipboard path =====
-// ---- manual weight / calorie entry + sync status (weight-loss inputs) ----
-(function(){
-  var _s=new Map(store);store.clear();
-  var d=new Date();d.setHours(0,0,0,0);
-  function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
-  function hl(n){return JSON.parse(store.get(sandbox.healthKeyForDate(ago(n)))||'null');}
-  ok(sandbox.healthSetManual(ago(1),{weightLb:'168.4',dietKcal:2100})===2,'manual: weight + calories saved');
-  var h1=hl(1);ok(h1.weightLb===168.4&&h1.dietKcal===2100&&h1.man.weightLb===1,'manual: stored in the hl_ blob and flagged manual');
-  ok(sandbox.healthSetManual(ago(1),{weightLb:9999,dietKcal:-5,protein:'abc'})===0&&hl(1).weightLb===168.4,'manual: out-of-range / non-numeric values rejected, old value kept');
-  ok(sandbox.woWeightSeries(5).some(function(p){return p.w===168.4;}),'manual weight appears in the weight series');
-  sandbox.ingestHealth({date:ago(1).getFullYear()+'-'+(ago(1).getMonth()+1)+'-'+ago(1).getDate(),weightLb:167.2});
-  ok(hl(1).weightLb===167.2&&!(hl(1).man&&hl(1).man.weightLb)&&hl(1).man.dietKcal===1,'real Health import overwrites a manual field and clears only its flag');
-  // deficit: weekly manual value fills days with no computed deficit; computed days untouched
-  store.clear();
-  sandbox.ingestHealth({date:ago(2).getFullYear()+'-'+(ago(2).getMonth()+1)+'-'+ago(2).getDate(),dietKcal:2000,activeKcal:500,restKcal:1800});   // computed deficit 300
-  var wk=[];for(var i=3;i>=1;i--)wk.push(ago(i));
-  ok(sandbox.healthSetWeeklyDeficit(wk,600)===2&&hl(2).defKcal===undefined&&hl(1).defKcal===600&&hl(3).defKcal===600,'weekly deficit fills only days without a computed deficit');
-  var n=sandbox.nutritionSummary(ago(3).getTime(),ago(1).getTime());
-  ok(n&&n.defDays===2&&Math.round(n.deficit)===500,'nutritionSummary blends computed (300) + manual (600,600) per day = 500 ('+(n&&Math.round(n.deficit))+')');
-  store.clear();
-  sandbox.healthSetManual(ago(1),{defKcal:-250});
-  var n2=sandbox.nutritionSummary(ago(1).getTime(),ago(1).getTime());
-  ok(n2.dietDays===0&&n2.defDays===1&&n2.deficit===-250,'manual-only surplus (-250) is reported with no Health data');
-  ok(sandbox.coachNutrition({start:ago(1).getTime(),end:ago(1).getTime()})!==null,'coach nutrition accepts manual-only data');
-  var nb=Array.from(store.keys()).filter(function(k){return sandbox.isBackupKey(k);}).length;ok(nb===1,'manual entries ride in the existing hl_ backup sweep');
-  store.clear();_s.forEach(function(v,k){store.set(k,v);});
-})();
 // ---- typed weekly entry (weight, calories, burn, protein, target) feeds the whole app ----
 (function(){
   var _s=new Map(store);store.clear();
   function sun(n){return sandbox.cronWkDate(sandbox.cronWkKeyAgo(n));}
-  function hset(dt,o){store.set(sandbox.healthKeyForDate(dt),JSON.stringify(o));}
   // validation of the new fields
   ok(sandbox.cronWkSet(2000,'','', sandbox.cronWkKeyAgo(1),{wt:30})===false&&sandbox.cronWkSet(2000,'','',sandbox.cronWkKeyAgo(1),{wt:900})===false&&sandbox.cronWkSet(2000,'','',sandbox.cronWkKeyAgo(1),{tgt:100})===false,'weekly weight and target reject out-of-range values');
   ok(sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{})===false&&sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:'abc'})===false,'a week needs calories or a weight');
   ok(sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:190.44})===true&&JSON.parse(store.get('cron_wk'))[sandbox.cronWkKeyAgo(1)].wt===190.4,'a weight-only week saves (rounded to 0.1)');
   store.delete('cron_wk');
-  // weekly wins: typed weight replaces that week's daily readings with one point on the Wednesday; other weeks keep daily data
-  for(var i=0;i<7;i++){var d=new Date(sun(2));d.setDate(d.getDate()+i);hset(d,{weightLb:200});}
-  var d9=new Date(sun(3));hset(d9,{weightLb:195});
+  // typed weekly weight becomes one point on the Wednesday
   sandbox.cronWkSet(2000,'','2500',sandbox.cronWkKeyAgo(2),{wt:190,tgt:2100});
   var ser=sandbox.woWeightSeries(60),wk2=sun(2).getTime(),inWk=ser.filter(function(p){return p.ms>=wk2&&p.ms<wk2+7*864e5;});
-  ok(inWk.length===1&&inWk[0].w===190&&new Date(inWk[0].ms).getDay()===3,'typed weekly weight replaces the week\'s daily readings with one Wednesday point');
-  ok(ser.some(function(p){return p.w===195;}),'weeks without a typed weight keep their daily readings');
+  ok(inWk.length===1&&inWk[0].w===190&&new Date(inWk[0].ms).getDay()===3,'typed weekly weight is one Wednesday point');
   // trend from typed weeks only
   store.clear();
   sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(3),{wt:192});sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(2),{wt:191});sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(1),{wt:190});
   var wt=sandbox.weightTrend();ok(wt&&Math.abs(wt.ratePerWeek+1)<0.05&&wt.current===190,'three typed weekly weights give a -1.0 lb/wk trend ('+(wt&&wt.ratePerWeek)+')');
   ok(sandbox.latestBodyWeightLb()===190,'latest body weight comes from the typed weeks');
-  // nutrition: typed week wins over synced daily values; other weeks untouched
+  // nutrition comes only from typed weeks
   store.clear();
-  for(i=0;i<7;i++){var dd=new Date(sun(2));dd.setDate(dd.getDate()+i);hset(dd,{dietKcal:3000,activeKcal:400,restKcal:1800,protein:90});}
-  var dn=new Date(sun(3));hset(dn,{dietKcal:2600,activeKcal:400,restKcal:1800,protein:100});
   sandbox.cronWkSet(2000,'168','2500',sandbox.cronWkKeyAgo(2),{tgt:2100});
   var n2=sandbox.nutritionWeek(sun(2).getTime(),sun(2).getTime()+6*864e5);
-  ok(n2.typed&&n2.caloriesIn===2000&&n2.caloriesOut===2500&&n2.deficit===500&&n2.protein===168,'nutritionWeek: typed averages replace the synced daily ones');
-  var n3=sandbox.nutritionWeek(sun(3).getTime(),sun(3).getTime()+6*864e5);
-  ok(!n3.typed&&n3.caloriesIn===2600,'nutritionWeek: a week with nothing typed still uses the daily sync');
+  ok(n2.typed&&n2.caloriesIn===2000&&n2.caloriesOut===2500&&n2.deficit===500&&n2.protein===168,'nutritionWeek: the typed averages');
+  ok(sandbox.nutritionWeek(sun(3).getTime(),sun(3).getTime()+6*864e5)===null,'nutritionWeek: a week with nothing typed is null (no synced fallback)');
   var wr=sandbox.weeklyReview(sandbox.flWeekDates(-2));
   ok(wr.nut.typed&&wr.prot.typed&&wr.prot.sum===168,'weekly review uses the typed week (deficit and protein)');
   ok(/typed weekly average/.test(sandbox.weeklyReviewHTML({},sandbox.flWeekDates(-2))),'weekly review says the numbers are typed averages');
@@ -2204,93 +2130,64 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(!sandbox.deficitCalibration().ok,'a gap in the typed weeks breaks the run');
   // Coach gets weight + target
   store.clear();sandbox.cronWkSet(2000,'150','2500',sandbox.cronWkKeyAgo(1),{wt:190,tgt:2100});
-  var ct=sandbox.coachApplyTyped({}).cronometerTyped;ok(ct&&ct.avgWeightLb===190&&ct.targetKcal===2100,'Coach payload carries typed weight and target');
+  var ct=sandbox.coachPlanNutrition().cronometerTyped;ok(ct&&ct.avgWeightLb===190&&ct.targetKcal===2100,'Coach payload carries typed weight and target');
   ok(/Weekly numbers/.test(html)&&/weekOffset<=0\)h\+='<div class="sec"><div class="sec-lbl">Weekly numbers/.test(html),'Week tab has the weekly-numbers card');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- weight trend uses weekly means, not raw single weigh-ins ----
 (function(){
   var _s=new Map(store);store.clear();
-  var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
-  var noise=[2,-2,2,-2,2,-2,0];   // zero-mean day-to-day scatter inside each week
-  for(var i=0;i<14;i++)sandbox.healthSetManual(ago(i),{weightLb:(i<7?189:190)+noise[i%7]});
-  var wt=sandbox.weightTrend();
-  ok(wt&&Math.abs(wt.ratePerWeek+1)<0.01,'weightTrend: weekly means (190 -> 189) give -1.0 lb/wk despite +/-2 lb daily scatter ('+(wt&&wt.ratePerWeek)+')');
-  var m=sandbox.weightWeekMeans(sandbox.woWeightSeries(30));
-  ok(m.length===2&&Math.abs(m[0].w-190)<1e-9&&Math.abs(m[1].w-189)<1e-9&&m[0].n===7,'weightWeekMeans: two 7-day bins, oldest first, with their means');
-  store.clear();sandbox.healthSetManual(ago(0),{weightLb:190});
-  ok(sandbox.weightTrend()===null,'weightTrend: a single weigh-in gives no rate');
+  var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x.getTime();}
+  var noise=[2,-2,2,-2,2,-2,0],pts=[];   // zero-mean day-to-day scatter inside each week
+  for(var i=13;i>=0;i--)pts.push({ms:ago(i),w:(i<7?190:189)+noise[i%7]});
+  var m=sandbox.weightWeekMeans(pts);
+  ok(m.length===2&&Math.abs(m[0].w-189)<1e-9&&Math.abs(m[1].w-190)<1e-9&&m[1].n===7,'weightWeekMeans: two 7-day bins, oldest first, with their means');
+  store.clear();sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(0),{wt:190});
+  ok(sandbox.weightTrend()===null,'weightTrend: a single typed week gives no rate');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
-// ---- real-deficit calibration (reported deficit vs scale-implied) ----
+// ---- real-deficit calibration (reported deficit vs scale-implied), from typed weeks ----
 (function(){
   var _s=new Map(store);store.clear();
-  var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
-  var c0=sandbox.deficitCalibration();ok(!c0.ok&&c0.weighIns===0&&/needs 6\+ weigh-ins/.test(sandbox.calibrationHTML()),'calibration: not enough data is explained, not faked');
-  for(var i=0;i<28;i++)sandbox.healthSetManual(ago(27-i),{weightLb:170-0.1*i,defKcal:700});
+  function wks(kcal,out,wts){wts.forEach(function(w,ix){sandbox.cronWkSet(kcal,'',out,sandbox.cronWkKeyAgo(wts.length-ix),{wt:w});});}
+  var c0=sandbox.deficitCalibration();ok(!c0.ok&&/needs 3 consecutive typed weeks/.test(sandbox.calibrationHTML()),'calibration: not enough data is explained, not faked');
+  wks(2000,3000,[192,191,190]);   // reported 1000/day; scale 500/day (1 lb/wk)
   var c=sandbox.deficitCalibration();
-  ok(c.ok&&Math.abs(c.reported-700)<1&&Math.abs(c.actual-350)<5&&Math.abs(c.gap-350)<6,'calibration: reported 700 vs scale 350 (0.1 lb/day) -> gap ~350 ('+Math.round(c.reported)+'/'+Math.round(c.actual)+'/'+Math.round(c.gap)+')');
-  var h=sandbox.calibrationHTML();ok(/Health reports/.test(h)&&/overstating burn/.test(h)&&!/NaN|undefined/.test(h),'calibration: text flags the gap, neutral wording, no NaN');
-  store.clear();for(i=0;i<28;i++)sandbox.healthSetManual(ago(27-i),{weightLb:170-0.1*i,defKcal:350});
+  ok(c.ok&&Math.abs(c.reported-1000)<1&&Math.abs(c.actual-500)<1&&Math.abs(c.gap-500)<1,'calibration: reported 1000 vs scale 500 -> gap ~500');
+  var h=sandbox.calibrationHTML();ok(/Your typed weeks report/.test(h)&&/overstated/.test(h)&&!/NaN|undefined/.test(h),'calibration: text flags the gap, neutral wording, no NaN');
+  store.clear();wks(2000,2500,[192,191,190]);
   ok(/agree within 150/.test(sandbox.calibrationHTML()),'calibration: reported ~= scale reads as agreeing');
-  store.clear();for(i=0;i<28;i++)sandbox.healthSetManual(ago(27-i),{weightLb:170-0.1*i,defKcal:0});
-  ok(/more loss than Health reports/.test(sandbox.calibrationHTML()),'calibration: scale loss above reported is described');
-  store.clear();for(i=0;i<28;i+=2)sandbox.healthSetManual(ago(27-i),{weightLb:170-0.1*i,defKcal:700});   // only 14 calorie days at 2-day spacing is still enough; drop food instead
-  for(i=0;i<28;i++){var k=sandbox.healthKeyForDate(ago(i)),o=JSON.parse(store.get(k)||'null');if(o&&i%4!==0){delete o.defKcal;store.set(k,JSON.stringify(o));}}
-  ok(!sandbox.deficitCalibration().ok,'calibration: too few calorie days (<10) stays not-ready');
-  store.clear();for(i=0;i<28;i++)sandbox.healthSetManual(ago(27-i),{weightLb:170-0.1*i,defKcal:700});
-  var cn=sandbox.coachNutrition({start:ago(27).getTime(),end:ago(0).getTime()});ok(cn&&cn.scaleCheck&&cn.scaleCheck.gapKcalPerDay>300,'coach payload carries the scale check');
+  store.clear();wks(2000,2000,[192,191,190]);
+  ok(/more loss than your typed numbers report/.test(sandbox.calibrationHTML()),'calibration: scale loss above reported is described');
+  store.clear();wks(2000,3000,[192,191,190]);
+  var cn=sandbox.coachNutrition({start:Date.now()-30*864e5,end:Date.now()});ok(cn&&cn.scaleCheck&&cn.scaleCheck.gapKcalPerDay>300,'coach payload carries the scale check');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- weekly fat-loss review card ----
 (function(){
   var _s=new Map(store);store.clear();
   var wd=sandbox.getWeekDates();function dd(n){var x=new Date(wd[0].getFullYear(),wd[0].getMonth(),wd[0].getDate());x.setDate(x.getDate()+n);return x;}
+  function setWt(n,w,extra){var o=extra||{};sandbox.cronWkSet(o.kcal||'',o.prot||'',o.out||'',sandbox.cronWkStr(dd(n)),{wt:w});}
   ok(sandbox.weeklyReview(wd).any===false&&sandbox.weeklyReviewHTML({wo:0,cZ2:0},wd)==='','review: no data -> no card');
-  sandbox.healthSetManual(dd(0),{weightLb:169});sandbox.healthSetManual(dd(-7),{weightLb:170});sandbox.healthSetManual(dd(-14),{weightLb:170});
+  setWt(0,169);setWt(-7,170);setWt(-14,170);
   var r=sandbox.weeklyReview(wd);
   ok(r.weight.cur===169&&r.weight.prev===170&&Math.abs(r.weight.delta+1)<1e-9&&r.weight.flat2w===false,'review: week avg 169 vs 170 = -1.0, not flat');
-  sandbox.healthSetManual(dd(0),{weightLb:170});r=sandbox.weeklyReview(wd);ok(r.weight.flat2w===true,'review: three equal weekly means flag flat-for-2-weeks');
-  sandbox.healthSetManual(dd(-14),{weightLb:171});r=sandbox.weeklyReview(wd);ok(r.weight.flat2w===false,'review: a drop in the earlier of the two weeks is not flat');
-  sandbox.healthSetManual(dd(0),{weightLb:169,defKcal:500,protein:180});
-  sandbox.ingestHealth({date:dd(0).getFullYear()+'-'+(dd(0).getMonth()+1)+'-'+dd(0).getDate(),steps:12000,fiber:30});
+  setWt(0,170);r=sandbox.weeklyReview(wd);ok(r.weight.flat2w===true,'review: three equal weekly means flag flat-for-2-weeks');
+  setWt(-14,171);r=sandbox.weeklyReview(wd);ok(r.weight.flat2w===false,'review: a drop in the earlier of the two weeks is not flat');
+  setWt(0,169,{kcal:2000,out:2500,prot:180});
   r=sandbox.weeklyReview(wd);
-  ok(r.steps.n===1&&r.steps.hit===1&&r.prot.hit===1&&r.fib.n===1&&r.fib.hit===0,'review: steps/protein/fiber tallies and target hits');
-  ok(r.nut&&Math.round(r.nut.deficit)===500,'review: deficit comes from the shared nutrition summary');
+  ok(r.prot.typed&&r.prot.hit===1&&!r.steps&&!r.fib&&!r.dist,'review: protein is the typed average; no steps / fiber / distance tallies');
+  ok(r.nut&&Math.round(r.nut.deficit)===500,'review: deficit comes from the typed week');
   var h=sandbox.weeklyReviewHTML({wo:2,cZ2:95},wd);
-  ok(/Weekly Review/.test(h)&&/12,000\/day|12000\/day/.test(h)&&/95 min/.test(h)&&/2 \/ 3/.test(h)&&!/NaN|undefined/.test(h),'review: card renders steps, Zone 2, workouts, no NaN');
+  ok(/Weekly Review/.test(h)&&/95 min/.test(h)&&/2 \/ 3/.test(h)&&!/NaN|undefined|Steps|Fiber|Distance/.test(h),'review: card renders deficit, protein, Zone 2, workouts, no NaN and no synced rows');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
-// ---- partial-day guard, weight import guard, sync-yesterday URL, distance row ----
+// ---- the Apple Health sync is gone; Minimum day ----
 (function(){
   var _s=new Map(store);store.clear();
   var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
   function ymd(x){return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
-  // partial-day guard
-  ok(sandbox.DAY_COMPLETE_HOUR===18,'partial guard: today counts from 6 pm (DAY_COMPLETE_HOUR = 18)');
-  sandbox.ingestHealth({date:ymd(ago(0)),dietKcal:1500,activeKcal:200,restKcal:500});
-  sandbox.ingestHealth({date:ymd(ago(1)),dietKcal:2000,activeKcal:500,restKcal:1800});
-  sandbox.DAY_COMPLETE_HOUR=25;   // today is always "not complete yet"
-  var n=sandbox.nutritionSummary(ago(1).getTime(),ago(0).getTime());
-  ok(n.partialToday===true&&Math.round(n.deficit)===300&&n.dietDays===1,'partial guard: today is left out of the deficit while incomplete (only yesterday counts: 300)');
-  var onlyToday=sandbox.nutritionSummary(ago(0).getTime(),ago(0).getTime());
-  ok(onlyToday.deficit===null&&onlyToday.partialToday===true,'partial guard: a window of only today has no deficit yet');
-  var _yk=sandbox.healthKeyForDate(ago(1)),_yv=store.get(_yk);store.delete(_yk);
-  ok(/calories count after \d+ [ap]m/.test(sandbox.fatLossHTML(ago(0))),'partial guard: Fat-Loss card explains why there is no deficit yet');
-  store.set(_yk,_yv);
-  sandbox.healthSetManual(ago(0),{defKcal:400});
-  ok(Math.round(sandbox.nutritionSummary(ago(0).getTime(),ago(0).getTime()).deficit)===400,'partial guard: a hand-entered deficit for today still counts');
-  sandbox.DAY_COMPLETE_HOUR=0;    // today is complete
-  var n2=sandbox.nutritionSummary(ago(1).getTime(),ago(0).getTime());
-  ok(n2.partialToday===false&&n2.dietDays===2,'partial guard: once the day is complete, today counts again');
-  sandbox.DAY_COMPLETE_HOUR=18;
   store.clear();
-  // weight import guard
-  var k=sandbox.ingestHealth({date:ymd(ago(2)),weightLb:94.5,steps:6000});
-  var h=JSON.parse(store.get(sandbox.healthKeyForDate(ago(2))));
-  ok(k===1&&h.steps===6000&&h.weightLb===undefined,'weight guard: 94.5 lb is ignored, the rest of the day still imports');
-  ok(sandbox.ingestHealth({date:ymd(ago(3)),weightLb:149.9})===0&&sandbox.ingestHealth({date:ymd(ago(3)),weightLb:200.1})===0,'weight guard: 149.9 and 200.1 are ignored');
-  ok(sandbox.ingestHealth({date:ymd(ago(3)),weightLb:150})===1&&sandbox.ingestHealth({date:ymd(ago(4)),weightLb:200})===1,'weight guard: 150 and 200 are accepted');
 ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Health sync buttons and sheet are gone from the page');
 // ---- Minimum day: mantra + stretch + one walk + one exercise snack, read from existing boxes ----
 (function(){
@@ -2318,12 +2215,6 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   sandbox.state={};
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
-  // distance on the weekly review
-  store.clear();
-  var wd=[];for(var i=7;i>=1;i--)wd.push(ago(i));
-  sandbox.ingestHealth({date:ymd(ago(6)),distanceMi:2.7});sandbox.ingestHealth({date:ymd(ago(5)),distanceMi:3.5});
-  var r=sandbox.weeklyReview(wd);ok(r.dist.n===2&&Math.abs(r.dist.sum-6.2)<1e-9&&r.any===true,'review: distance tallied (6.2 mi over 2 days) and counts as data');
-  var hh=sandbox.weeklyReviewHTML({wo:0,cZ2:0},wd);ok(/Distance/.test(hh)&&/6\.2 mi total/.test(hh)&&/3\.1 mi\/day/.test(hh),'review: Distance row shows total and mi/day');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- calorie "hit my target" auto-check ----
@@ -2331,23 +2222,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   var _s=new Map(store);store.clear();
   var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
   function ymd(x){return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
-  ok(sandbox.calCeiling({})===2200&&sandbox.calCeiling({cdt_c_run:{cal:300}})===2350,'calorie: ceiling = 2200 plus half of logged cardio kcal (300 -> +150)');
-  ok(sandbox.calCeiling({cdt_c_run:{cal:1000},cdt_c_bike:{cal:500}})===2450,'calorie: cardio credit is capped at +250');
-  ok(sandbox.calCeiling({inclBonus:[{min:30}]})===2200,'calorie: only logged cardio kcal earns credit (not active energy or minutes)');
-  sandbox.ingestHealth({date:ymd(ago(2)),dietKcal:2200});sandbox.ingestHealth({date:ymd(ago(3)),dietKcal:2201});sandbox.ingestHealth({date:ymd(ago(4)),dietKcal:2300});
-  ok(sandbox.calAuto(ago(2),{}).ok===true,'calorie: exactly the ceiling is on target (a ceiling, not a bullseye)');
-  ok(sandbox.calAuto(ago(3),{}).ok===false,'calorie: 1 kcal over the ceiling is not');
-  ok(sandbox.calAuto(ago(4),{cdt_c_run:{cal:300}}).ok===true&&sandbox.calAuto(ago(4),{}).ok===false,'calorie: 2300 is on target only with a 300 kcal cardio credit (ceiling 2350)');
-  ok(sandbox.calAuto(ago(5),{})===null,'calorie: no intake data -> no automatic verdict');
-  ok(sandbox.calDoneOn({},ago(2))===true&&sandbox.calDoneOn({},ago(3))===false,'calorie: day is done by the auto rule when nothing is ticked');
-  ok(sandbox.calDoneOn({caltgt:false},ago(2))===false&&sandbox.calDoneOn({caltgt:true},ago(3))===true,'calorie: a manual tick or untick overrides the auto result');
-  ok(sandbox.calDoneOn({caltgt:true},ago(5))===true&&sandbox.calDoneOn({},ago(5))===false,'calorie: with no intake data the manual tick works as before');
-  ok(sandbox.calDoneOn({}) === false,'calorie: weekly callers without a date fall back to the manual flag only');
-  // today: only judged after the day is complete
-  sandbox.ingestHealth({date:ymd(ago(0)),dietKcal:1500});
-  sandbox.DAY_COMPLETE_HOUR=25;ok(sandbox.calAuto(ago(0),{})===null&&sandbox.calDoneOn({},ago(0))===false,'calorie: today is not auto-judged before the day is complete');
-  sandbox.DAY_COMPLETE_HOUR=0;ok(sandbox.calDoneOn({},ago(0))===true,'calorie: once complete, today is judged');
-  // PR2: calories is judged weekly (typed avg vs target, else the synced average from 3+ days)
+  // calories is judged weekly (typed avg vs target; no typed week = no data)
   (function(){var sun=ago(0);sun.setDate(sun.getDate()-sun.getDay());sun.setHours(0,0,0,0);var wk=function(o){var d=new Date(sun);d.setDate(sun.getDate()+o*7);return d;},_s2=new Map(store);store.clear();
     ok(sandbox.calWeekInfo(wk(-3))===null,'weekly calories: no data -> null');
     sandbox.cronWkSet(2050,null,2650,sandbox.cronWkStr(wk(-1)),{tgt:2100});var a=sandbox.calWeekInfo(wk(-1));
@@ -2362,29 +2237,24 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     ok(/no average/.test(h)&&/Weekly numbers/.test(h),'weekly calories card nudges when this week has no average');
     ok(!/calTap/.test(sandbox.floorCardHTML(sandbox.getDateForDow(1)))&&/Vitamins/.test(sandbox.floorCardHTML(sandbox.getDateForDow(1))),'the Day floor no longer has a Calories tile');
     store.clear();_s2.forEach(function(v,k){store.set(k,v);});})();
-  sandbox.DAY_COMPLETE_HOUR=18;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
-// ---- fat-loss coach: steps card, local suggestion, plan validation, approve/undo ----
+// ---- fat-loss coach: local suggestion, local suggestion, plan validation, approve/undo ----
 (function(){
   var _s=new Map(store);store.clear();
   var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
   function ymd(x){return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
-  function seedSteps(v,n){for(var i=1;i<=n;i++)sandbox.ingestHealth({date:ymd(ago(i)),steps:v});}
   function seedZ2(min){for(var o=-1;o>=-3;o--){var day=sandbox.flWeekDates(o)[1];store.set(sandbox.storeKeyForDate(day),JSON.stringify({cdt_c_run:{z2:min}}));}}
   ok(sandbox.stepTarget()===10000,'plan: step target defaults to the 10,000 constant');
   store.set('fl_plan',JSON.stringify({stepsPerDay:8500,z2Week:90}));ok(sandbox.stepTarget()===8500,'plan: an approved plan overrides the step target');store.delete('fl_plan');
   ok(sandbox.isBackupKey('fl_plan')===true,'plan: fl_plan rides in the backup sweep');
   // local suggestion
   var s0=sandbox.flSuggestPlan();ok(s0.stepsPerDay===10000&&s0.z2Week===45&&s0.sessions===2&&s0.basis.stepsAvg===null,'suggest: no data -> hold the step target, start Zone 2 at 45 min (2 sessions)');
-  seedSteps(6000,14);ok(sandbox.flSuggestPlan().stepsPerDay===7000,'suggest: steps avg 6,000 -> +1,000 toward the target = 7,000');
-  seedSteps(9800,14);ok(sandbox.flSuggestPlan().stepsPerDay===10000,'suggest: avg 9,800 -> +1,000 is capped at the target');
-  seedSteps(11000,14);ok(sandbox.flSuggestPlan().stepsPerDay===10000,'suggest: avg above target -> hold the target');
-  store.clear();seedSteps(5000,2);ok(sandbox.flSuggestPlan().basis.stepsAvg===null,'suggest: fewer than 3 logged days is not enough to base steps on');
+  ok(sandbox.flSuggestPlan().stepsPerDay===10000&&sandbox.flSuggestPlan().basis.stepsAvg===null,'suggest: with no step data the step target is held');
   store.clear();seedZ2(60);var s1=sandbox.flSuggestPlan();ok(s1.z2Week===70&&s1.basis.z2WeeklyAvg===60,'suggest: Zone 2 average 60 -> +20% rounded to 5 = 70 ('+s1.z2Week+')');
   store.clear();seedZ2(170);ok(sandbox.flSuggestPlan().z2Week===180,'suggest: Zone 2 is capped at the 180 ceiling');
   // validation / clamp of a model-proposed plan
-  store.clear();seedSteps(6000,14);seedZ2(60);
+  store.clear();seedZ2(60);
   ok(sandbox.flValidPlan({stepsPerDay:100,z2Week:60})===null&&sandbox.flValidPlan({stepsPerDay:'abc',z2Week:60})===null&&sandbox.flValidPlan(null)===null,'validate: nonsense plans are rejected');
   var v1=sandbox.flValidPlan({stepsPerDay:8500,z2Week:75});ok(v1&&v1.stepsPerDay===8500&&v1.z2Week===75&&!v1.clamped,'validate: a plan within limits passes untouched');
   var v2=sandbox.flValidPlan({stepsPerDay:18000,z2Week:200});ok(v2.clamped===true&&v2.stepsPerDay<=10000&&v2.z2Week===80,'validate: an aggressive plan is clamped (steps to the target, Zone 2 to +30% of 60 = 80)');
@@ -2405,9 +2275,6 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   sandbox.flPlanUndo();ok(JSON.parse(store.get('fl_plan')).stepsPerDay===8000,'undo: restores the previous plan');
   sandbox.flPlanUndo();ok(store.get('fl_plan')===undefined||store.get('fl_plan')===null,'undo: with nothing before it, the plan is removed');
   var card=sandbox.flPlanCardHTML({stepsPerDay:8000,z2Week:60,sessions:2});ok(/Approve/.test(card)&&/Dismiss/.test(card)&&sandbox.flPlanCardHTML(null)==='','card: pending plan shows Approve/Dismiss, no plan shows nothing');
-  // steps card
-  store.clear();var wd=sandbox.flWeekDates(0);ok(sandbox.stepsCardHTML(wd)==='','steps card: hidden with no step data');
-  sandbox.ingestHealth({date:ymd(wd[0]),steps:12000});var sc=sandbox.stepsCardHTML(wd);ok(/Steps/.test(sc)&&/12,000/.test(sc)&&!/NaN|undefined/.test(sc),'steps card: shows the week average and bars');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});sandbox.coachKind='workout';
 })();
 // ---- fat-loss coach: AI branch with a stubbed network call (no real key, no real request) ----
@@ -2426,32 +2293,27 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   sandbox.fetch=_fetch;sandbox.coachKey=_key;sandbox.coachKind='workout';sandbox.coachBusy=false;
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
-// ---- weekly averages: weight and calories use the last 7 days, not one day ----
+// ---- weekly average weight comes from the typed weekly weight ----
 (function(){
   var _s=new Map(store);store.clear();
-  function day(n,o){var d=new Date();d.setDate(d.getDate()-n);store.set(sandbox.healthKeyForDate(d),JSON.stringify(o));}
-  day(0,{weightLb:192,dietKcal:1500,activeKcal:500,restKcal:1800});day(1,{weightLb:190,dietKcal:2000,activeKcal:500,restKcal:1800});day(2,{weightLb:188,dietKcal:2500,activeKcal:500,restKcal:1800});day(3,{dietKcal:2000,activeKcal:500,restKcal:1800});
-  day(20,{weightLb:200});
-  var w=sandbox.weekAvgWeightLb();ok(w&&Math.abs(w.avg-190)<1e-9&&w.n===3,'week average weight = mean of this week\'s weigh-ins, ignoring older ones');
+  sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(0),{wt:190});
+  var w=sandbox.weekAvgWeightLb();ok(w&&Math.abs(w.avg-190)<1e-9&&w.n===1,'week average weight = this week\'s typed weekly weight');
   sandbox.localStorage.setItem('wl_goal',JSON.stringify({startW:200,goalW:175,targetMs:Date.now()+100*864e5,startMs:Date.now()-30*864e5}));
-  var st=sandbox.wlStats();ok(st&&Math.abs(st.current-190)<1e-9,'weight-loss current weight is the 7-day average, not the latest reading');
-  var n=sandbox.coachPlanNutrition();ok(n&&/last 7 days/.test(n.window)&&n.daysLogged>=3,'plan nutrition uses the last 7 days when 3+ days are logged');
-  store.clear();day(0,{weightLb:185});var w2=sandbox.weekAvgWeightLb();ok(w2&&w2.avg===185,'a single weigh-in this week is its own average');
-  store.clear();day(10,{weightLb:183});var w3=sandbox.weekAvgWeightLb();ok(w3&&w3.avg===183&&w3.n===0,'no weigh-in this week falls back to the latest reading');
+  var st=sandbox.wlStats();ok(st&&Math.abs(st.current-190)<1e-9,'weight-loss current weight is the typed weekly average');
+  store.clear();sandbox.cronWkSet('','','',sandbox.cronWkKeyAgo(2),{wt:183});var w3=sandbox.weekAvgWeightLb();ok(w3&&w3.avg===183&&w3.n===0,'no typed weight this week falls back to the latest one');
+  sandbox.localStorage.removeItem('wl_goal');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- Cronometer weekly averages typed by hand: any week, eaten + burned, backed up, wins in the plan, gap shown ----
 (function(){
   var _s=new Map(store);store.clear();
-  function day(n,o){var d=new Date();d.setDate(d.getDate()-n);store.set(sandbox.healthKeyForDate(d),JSON.stringify(o));}
-  day(1,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});day(2,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});day(3,{dietKcal:2400,activeKcal:500,restKcal:1800,protein:120});
   ok(sandbox.cronWkSet('abc','')===false&&sandbox.cronWkSet(100,'')===false&&sandbox.cronWkSet(2000,900)===false&&sandbox.cronWkSet(2000,'',100)===false,'cron weekly average rejects junk, tiny and out-of-range values');
-  ok(sandbox.cronWkCurrent()===null&&sandbox.coachPlanNutrition().avgCaloriesIn===2400,'with nothing typed the plan uses the synced average');
+  ok(sandbox.cronWkCurrent()===null&&sandbox.coachPlanNutrition()===null,'with nothing typed there is no nutrition plan block');
   ok(sandbox.cronWkSet('1950','168')===true,'a valid weekly average saves (eaten + protein)');
   var c=sandbox.cronWkCurrent();ok(c&&c.kcal===1950&&c.prot===168&&c.out===null,'the typed week is read back');
-  var n=sandbox.coachPlanNutrition();ok(n.avgCaloriesIn===1950&&n.proteinAvgG===168&&n.syncedAvgCaloriesIn===2400&&n.gapTypedMinusSyncedKcalIn===-450&&n.avgDailyDeficit===350,'typed eaten wins in the plan; synced value and gap kept; deficit recomputed vs synced burn (2300-1950)');
+  var n=sandbox.coachPlanNutrition();ok(n.avgCaloriesIn===1950&&n.proteinAvgG===168&&n.avgDailyDeficit===undefined,'typed eaten + protein feed the plan; no deficit without a typed burn');
   ok(sandbox.cronWkSet('1950','168','2500')===true,'burned calories can be typed too');
-  n=sandbox.coachPlanNutrition();ok(n.avgCaloriesOut===2500&&n.syncedAvgCaloriesOut===2300&&n.gapTypedMinusSyncedKcalOut===200&&n.avgDailyDeficit===550,'typed burn wins too and the deficit uses both typed numbers (2500-1950)');
+  n=sandbox.coachPlanNutrition();ok(n.avgCaloriesOut===2500&&n.avgDailyDeficit===550,'typed burn feeds the plan and the deficit uses both typed numbers (2500-1950)');
   // past weeks
   ok(sandbox.cronWkSet('2200','150','2300',sandbox.cronWkKeyAgo(2))===true&&sandbox.cronWkSet('2100','','2250',sandbox.cronWkKeyAgo(3))===true,'earlier weeks can be filled in');
   var hist=sandbox.coachPlanNutrition().typedWeeklyHistory;ok(hist.length===3&&hist[0].avgKcalIn===1950&&hist[1].avgKcalIn===2200&&hist[1].avgDeficit===100&&hist[2].avgKcalOut===2250,'the plan sees the weekly history newest first, with deficits');
@@ -2461,7 +2323,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   ok(sandbox.cronWkCurrent()===null,'with only 2- and 3-week-old entries nothing is current');
   sandbox.cronWkSet('2050','','2400',sandbox.cronWkKeyAgo(1));ok(sandbox.cronWkCurrent().kcal===2050,'last week\'s entry counts when this week has none');
   ok(sandbox.isBackupKey('cron_wk'),'cron_wk is included in export/import');
-  sandbox.cronWkSet('2000','','2300');var h=sandbox.cronWkHTML();ok(/Weekly averages/.test(h)&&/Health sync eaten/.test(h)&&/gap/.test(h)&&/Last week/.test(h)&&/This week/.test(h),'Fat-Loss card shows the week picker, typed values and gap vs sync');
+  sandbox.cronWkSet('2000','','2300');var h=sandbox.cronWkHTML();ok(/Weekly averages/.test(h)&&!/Health sync/.test(h)&&/Last week/.test(h)&&/This week/.test(h),'Fat-Loss card shows the week picker, typed values and gap vs sync');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- copy-report button gives visible feedback ----
@@ -2552,12 +2414,12 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   ok(g.filter(function(x){return x.goal==='Plank';})[0].baselineLogged===false&&g.filter(function(x){return x.goal==='Plank';})[0].current===null,'a goal with no test yet is flagged baselineLogged:false');
   ok('weightLoss' in p&&'nutrition' in p&&'trainingLoad' in p,'plan payload also carries weight loss, nutrition and training load');
   ok(p.dailyScorecard&&p.dailyScorecard.proteinG===170&&p.dailyScorecard.liftsPerWeek===3&&p.dailyScorecard.zone2.targetMinPerWeek===150&&p.dailyScorecard.snacks.vigorousBurstsPerWeek===6&&p.dailyScorecard.stepsPerDay>0,'plan payload carries a fixed daily scorecard (protein, lifts, Zone 2, snacks, steps)');
-  (function(){var n0=sandbox.coachNutrition,w0=sandbox.coachWeightLoss;
-    sandbox.coachNutrition=function(){return {avgCaloriesOut:2059,avgCaloriesIn:2408};};sandbox.coachWeightLoss=function(){return {requiredDeficitKcal:469};};
+  (function(){var n0=sandbox.coachPlanNutrition,w0=sandbox.coachWeightLoss;
+    sandbox.coachPlanNutrition=function(){return {avgCaloriesOut:2059,avgCaloriesIn:2408};};sandbox.coachWeightLoss=function(){return {requiredDeficitKcal:469};};
     var c=sandbox.coachPlanScorecard().calories;ok(c&&c.fullDeficitIntakeKcal===1590&&c.belowSafeFloor===false&&c.currentAvgIntakeKcal===2408,'scorecard calorie target = burn minus required deficit (2059-469 -> 1590)');
     sandbox.coachWeightLoss=function(){return {requiredDeficitKcal:700};};ok(sandbox.coachPlanScorecard().calories.belowSafeFloor===true,'a target under 1,500 kcal is flagged belowSafeFloor');
-    sandbox.coachNutrition=function(){return null;};ok(sandbox.coachPlanScorecard().calories===null,'no nutrition data -> calories null, rest of scorecard intact');
-    sandbox.coachNutrition=n0;sandbox.coachWeightLoss=w0;})();
+    sandbox.coachPlanNutrition=function(){return null;};ok(sandbox.coachPlanScorecard().calories===null,'no nutrition data -> calories null, rest of scorecard intact');
+    sandbox.coachPlanNutrition=n0;sandbox.coachWeightLoss=w0;})();
   ok(p.cardio&&p.cardio.recentWeeks.length===4&&p.cardio.startingPoint.stepsPerDay>0&&p.cardio.startingPoint.zone2MinPerWeek>=45&&p.cardio.startingPoint.sessionsPerWeek>=1&&p.cardio.cardioOptions.some(function(x){return /Incline/.test(x);}),'plan payload carries cardio history plus a steps/Zone 2 starting point');
   sandbox.coachKey=function(){return 'stub';};sandbox.coachKind='plan';sandbox.coachBusy=false;
   sandbox.fetch=function(url,opts){seen={url:url,body:JSON.parse(opts.body)};return sync({ok:true,status:200,json:function(){return sync({content:[{type:'text',text:'**Doable.** Phase 1...'}]});}});};
@@ -2605,9 +2467,10 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   // ===== Weight-Loss Mode (Phase 1): goal + pace/projection/dashboard =====
   (function(){
     var today=new Date();today.setHours(0,0,0,0);
-    function hkey(off){var d=new Date(today);d.setDate(d.getDate()-off);return sandbox.healthKeyForDate(d);}
-    function setW(off,w){var k=hkey(off),cur=store.get(k),o=cur?JSON.parse(cur):{};o.weightLb=w;store.set(k,JSON.stringify(o));}
-    var touched=[hkey(0),hkey(14),hkey(28)],snap={};touched.forEach(function(k){snap[k]=store.get(k);});
+    function wkKey(off){var d=new Date(today);d.setDate(d.getDate()-off);d.setDate(d.getDate()-d.getDay());return sandbox.cronWkStr(d);}
+    function setW(off,w){sandbox.cronWkSet('','','',wkKey(off),{wt:w});}
+    function delW(off){sandbox.cronWkDel(wkKey(off));}
+    var _cw0=store.get('cron_wk');
     // no goal: fallbacks + setup form
     sandbox.localStorage.removeItem('wl_goal');sandbox.wlEditing=false;
     ok(sandbox.wlGoal()===null,'wlGoal() is null with nothing set');
@@ -2633,7 +2496,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     var cwl=sandbox.coachWeightLoss();
     ok(cwl&&cwl.goalWeightLb===185&&cwl.lbsRemaining===5&&cwl.status==='ahead'&&!!cwl.targetDate,'coachWeightLoss() exposes goal, remaining, status, and target date');
     // behind: wipe the trend (only today's weight remains) -> no actual rate
-    store.delete(hkey(14));store.delete(hkey(28));
+    delW(14);delW(28);
     var st2=sandbox.wlStats();
     ok(st2.actualRate==null&&st2.status==='behind','wlStats: with no weight trend yet, status is behind');
     // done: current at/under goal weight
@@ -2653,15 +2516,16 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     ok(sandbox.wlGoal()===null,'wlConfirmClear() removes the goal');
     // restore
     sandbox.localStorage.removeItem('wl_goal');sandbox.wlEditing=false;
-    touched.forEach(function(k){if(snap[k]===undefined)store.delete(k);else store.set(k,snap[k]);});
+    if(_cw0===undefined)store.delete('cron_wk');else store.set('cron_wk',_cw0);
   })();
 
   // ===== Weight-Loss Mode (Phase 2): mode toggle, Day strip, weigh-in, weekly, milestone =====
   (function(){
     var today=new Date();today.setHours(0,0,0,0);
-    function hkey(off){var d=new Date(today);d.setDate(d.getDate()-off);return sandbox.healthKeyForDate(d);}
-    function setW(off,w){var k=hkey(off),cur=store.get(k),o=cur?JSON.parse(cur):{};o.weightLb=w;store.set(k,JSON.stringify(o));}
-    var touched=[hkey(0),hkey(7),hkey(28)],snap={};touched.forEach(function(k){snap[k]=store.get(k);});
+    function wkKey(off){var d=new Date(today);d.setDate(d.getDate()-off);d.setDate(d.getDate()-d.getDay());return sandbox.cronWkStr(d);}
+    function setW(off,w){sandbox.cronWkSet('','','',wkKey(off),{wt:w});}
+    function delW(off){sandbox.cronWkDel(wkKey(off));}
+    var _cw0=store.get('cron_wk');
     // new persisted keys are in the backup sweep
     ok(sandbox.isBackupKey('wl_goal')===true&&sandbox.isBackupKey('wl_mode')===true,'wl_goal and wl_mode are included in the backup sweep');
     // pushup goal: 50 by May 4 2027, measured by the Max Pushups test
@@ -2753,7 +2617,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     ok(/wl-strip/.test(sandbox.document.getElementById('root').innerHTML),'the Day page pins the weight-loss strip when the mode is on');
     // restore
     sandbox.localStorage.removeItem('wl_goal');sandbox.localStorage.removeItem('wl_mode');sandbox.wlEditing=false;
-    touched.forEach(function(k){if(snap[k]===undefined)store.delete(k);else store.set(k,snap[k]);});
+    if(_cw0===undefined)store.delete('cron_wk');else store.set('cron_wk',_cw0);
   })();
 
 
