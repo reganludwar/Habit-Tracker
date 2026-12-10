@@ -1732,20 +1732,29 @@ function logBonusIncline(){if(!state.inclBonus)state.inclBonus=[];state.inclBonu
 function undoBonusIncline(ts){var l=state.inclBonus||[];for(var i=l.length-1;i>=0;i--)if(l[i].ts===ts){l.splice(i,1);break;}save();renderDay();}
 /* Smoothed bodyweight trend + rate (lb/week; negative = losing) over the last ~8 weeks, using
    3-point endpoint averages to damp daily water-weight noise. */
-function weightTrend(){var s=woWeightSeries(56);if(!s||s.length<2)return null;var n=s.length,k=Math.min(3,Math.floor(n/2))||1;
-  function avg(a){var t=0;for(var i=0;i<a.length;i++)t+=a[i].w;return t/a.length;}
-  var early=s.slice(0,k),late=s.slice(n-k),msE=early[Math.floor((k-1)/2)].ms,msL=late[Math.floor((k-1)/2)].ms,days=(msL-msE)/864e5;
-  if(days<3)return null;var rate=(avg(late)-avg(early))/days*7;
+/* Weekly means of a weigh-in series: 7-day bins counted back from the latest reading, each reduced to its mean
+   weight and mean date, oldest first. A single weigh-in is mostly water noise, so trend maths uses these, not raw
+   readings. Bins with 2+ readings are used when there are at least two of them; otherwise (sparse data) every bin. */
+function weightWeekMeans(s){var last=s[s.length-1].ms,b={},k,out=[];
+  for(var i=0;i<s.length;i++){k=Math.floor(Math.round((last-s[i].ms)/864e5)/7);var x=b[k]||(b[k]={w:0,ms:0,n:0});x.w+=s[i].w;x.ms+=s[i].ms;x.n++;}
+  for(k in b)if(b.hasOwnProperty(k))out.push({k:+k,w:b[k].w/b[k].n,ms:b[k].ms/b[k].n,n:b[k].n});
+  out.sort(function(a,c){return c.k-a.k;});
+  var solid=out.filter(function(x){return x.n>=2;});return solid.length>=2?solid:out;}
+/* Rate = least-squares slope through the weekly means (lb per week), so one off weigh-in can't swing it. */
+function weightTrend(){var s=woWeightSeries(56);if(!s||s.length<2)return null;var n=s.length,m=weightWeekMeans(s);if(m.length<2)return null;
+  var days=(m[m.length-1].ms-m[0].ms)/864e5;if(days<3)return null;
+  var mx=0,my=0,i;for(i=0;i<m.length;i++){mx+=m[i].ms;my+=m[i].w;}mx/=m.length;my/=m.length;
+  var sxy=0,sxx=0;for(i=0;i<m.length;i++){sxy+=(m[i].ms-mx)*(m[i].w-my);sxx+=(m[i].ms-mx)*(m[i].ms-mx);}
+  var rate=sxx?sxy/sxx*7*864e5:0;
   return {current:s[n-1].w,ratePerWeek:Math.round(rate*100)/100,days:Math.round((s[n-1].ms-s[0].ms)/864e5),n:n};}
 /* Real-deficit check: the deficit Health/Cronometer report vs the deficit the scale implies
    (trend change x 3,500 kcal/lb). Needs 6+ weigh-ins over 10+ days and 10+ days of calorie data in that span.
    gap > 0 means Health reports a bigger deficit than the scale shows (burn overstated or intake understated). */
 var CAL_MIN_WEIGH=6,CAL_MIN_SPAN=10,CAL_MIN_DEF=10,KCAL_PER_LB=3500;
 function deficitCalibration(){var s=woWeightSeries(28),r={ok:false,weighIns:s.length,spanDays:0,deficitDays:0};if(s.length<CAL_MIN_WEIGH)return r;
-  function avg(a){var t=0;for(var i=0;i<a.length;i++)t+=a[i].w;return t/a.length;}
-  var e=s.slice(0,3),l=s.slice(-3),msE=e[1].ms,msL=l[1].ms,span=(msL-msE)/864e5;r.spanDays=Math.round(span);if(span<CAL_MIN_SPAN)return r;
+  var m=weightWeekMeans(s);if(m.length<2)return r;var e=m[0],l=m[m.length-1],msE=e.ms,msL=l.ms,span=(msL-msE)/864e5;r.spanDays=Math.round(span);if(span<CAL_MIN_SPAN)return r;
   var n=nutritionSummary(msE,msL);r.deficitDays=n?(n.deficitDays||0):0;if(!n||n.deficit==null||r.deficitDays<CAL_MIN_DEF)return r;
-  var actual=-(avg(l)-avg(e))*KCAL_PER_LB/span;
+  var actual=-(l.w-e.w)*KCAL_PER_LB/span;
   r.ok=true;r.reported=n.deficit;r.actual=actual;r.gap=n.deficit-actual;r.caloriesOut=n.caloriesOut;r.adjustedOut=(n.caloriesOut!=null)?n.caloriesOut-r.gap:null;return r;}
 function calibrationHTML(){var c=deficitCalibration(),h='<div class="wc-txt">';
   if(!c.ok)return h+'Real-deficit check needs '+CAL_MIN_WEIGH+'+ weigh-ins over '+CAL_MIN_SPAN+'+ days and '+CAL_MIN_DEF+'+ days of calories (have '+c.weighIns+' weigh-ins, '+c.spanDays+' days, '+c.deficitDays+' calorie days).</div>';
