@@ -2205,6 +2205,20 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(/hmWk/.test(sandbox.healthManualHTML(ago(1))),'manual form renders the weekly deficit field');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
+// ---- weight trend uses weekly means, not raw single weigh-ins ----
+(function(){
+  var _s=new Map(store);store.clear();
+  var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
+  var noise=[2,-2,2,-2,2,-2,0];   // zero-mean day-to-day scatter inside each week
+  for(var i=0;i<14;i++)sandbox.healthSetManual(ago(i),{weightLb:(i<7?189:190)+noise[i%7]});
+  var wt=sandbox.weightTrend();
+  ok(wt&&Math.abs(wt.ratePerWeek+1)<0.01,'weightTrend: weekly means (190 -> 189) give -1.0 lb/wk despite +/-2 lb daily scatter ('+(wt&&wt.ratePerWeek)+')');
+  var m=sandbox.weightWeekMeans(sandbox.woWeightSeries(30));
+  ok(m.length===2&&Math.abs(m[0].w-190)<1e-9&&Math.abs(m[1].w-189)<1e-9&&m[0].n===7,'weightWeekMeans: two 7-day bins, oldest first, with their means');
+  store.clear();sandbox.healthSetManual(ago(0),{weightLb:190});
+  ok(sandbox.weightTrend()===null,'weightTrend: a single weigh-in gives no rate');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
 // ---- real-deficit calibration (reported deficit vs scale-implied) ----
 (function(){
   var _s=new Map(store);store.clear();
