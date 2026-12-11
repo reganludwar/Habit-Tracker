@@ -1050,13 +1050,13 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--
 <div class="hdr">
   <div id="dayHdr">
     <div class="hdr-top">
-      <div class="nav-btn" onclick="navWeek(-1)">&#8592;</div>
+      <div class="nav-btn" onclick="navDay(-1)">&#8592;</div>
       <div class="hdr-center">
         <div class="day-eyebrow" id="dEyebrow" onclick="goToday()">TODAY</div>
         <div class="day-name" id="dName">--</div>
         <div class="day-date" id="dDate">--</div>
       </div>
-      <div class="nav-btn" onclick="navWeek(1)">&#8594;</div>
+      <div class="nav-btn" onclick="navDay(1)">&#8594;</div>
     </div>
     <div class="day-pills" id="dayPills"></div>
   </div>
@@ -1111,10 +1111,10 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--
 <div class="view-tabs">
   <div class="vtab active" id="tabDay"     onclick="setView('day')">Day</div>
   <div class="vtab"        id="tabWeek"    onclick="setView('week')">Week</div>
+  <div class="vtab"        id="tabGoals"   onclick="setView('goals')">Goals</div>
   <div class="vtab"        id="tabStretch" onclick="setView('stretch')">Stretch</div>
   <div class="vtab"        id="tabTest"    onclick="setView('test')">Test</div>
   <div class="vtab"        id="tabWorkout" onclick="setView('workout')">Workout</div>
-  <div class="vtab"        id="tabGoals"   onclick="setView('goals')">Goals</div>
 </div>
 <div class="reset-wrap" id="resetWrap">
   <button class="reset-btn" id="resetBtn" onclick="doReset()">Reset Day</button>
@@ -2430,12 +2430,17 @@ function refreshToday(){var now=new Date();now.setHours(0,0,0,0);if(now.getTime(
   render();}
 setInterval(function(){refreshToday();if(window._swMaybeReload)window._swMaybeReload();},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(stInterval)acquireWakeLock();if(woRestTimer){var _c=getCtx();if(_c&&_c.state==='suspended')_c.resume();woRestTick();}refreshToday();if(window._swMaybeReload)window._swMaybeReload();}});
-/* Swipe left/right across the Day page to move a day (wraps across weeks). Only a clearly horizontal,
-   quick flick counts — vertical scrolls and taps are ignored — so it never fights the page scroll. */
+/* Swipe left/right anywhere to move between the bottom tabs, in bar order (no wrap at the ends). Day-by-day is the top arrows now.
+   Only a clearly horizontal, quick flick counts. Skipped: open sheets / timers / modals, the Workout tab (its rows swipe to log),
+   and touches that start in a text field or a horizontally scrolling strip. */
+var TAB_ORDER=['day','week','goals','stretch','test','workout'];
+function tabSwipeTarget(mode,dir){var i=TAB_ORDER.indexOf(mode);if(i<0||!dir)return null;var t=TAB_ORDER[i+dir];return t||null;}
 function daySwipeDir(dx,dy,dt){if(dt>800)return 0;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8)return 0;return dx<0?1:-1;}
+function swipeOverlayOpen(){try{var q=document.querySelectorAll('.st-timer,.st-done,.ts-session,.cmodal');for(var i=0;i<q.length;i++){if(getComputedStyle(q[i]).display!=='none')return true;}}catch(e){}return false;}
+function swipeStartBlocked(el){try{for(var n=el;n&&n!==document.body;n=n.parentElement){var tg=n.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return true;var ox=getComputedStyle(n).overflowX;if((ox==='auto'||ox==='scroll')&&n.scrollWidth>n.clientWidth+2)return true;}}catch(e){}return false;}
 var _daySwX=0,_daySwY=0,_daySwT=0,_daySwOn=false;
-document.addEventListener('touchstart',function(e){_daySwOn=false;if(viewMode!=='day'||sheetMode||!e.touches||e.touches.length!==1)return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
-document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(viewMode!=='day'||sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);if(d)navDay(d);},{passive:true});
+document.addEventListener('touchstart',function(e){_daySwOn=false;if(viewMode==='workout'||sheetMode||!e.touches||e.touches.length!==1||TAB_ORDER.indexOf(viewMode)<0)return;if(swipeStartBlocked(e.target)||swipeOverlayOpen())return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
+document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(viewMode==='workout'||sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);var nx=d?tabSwipeTarget(viewMode,d):null;if(nx){setView(nx);window.scrollTo(0,0);}},{passive:true});
 /* ── DATA BACKUP ──────────────────────────────────────── */
 function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='pl_start'||k==='ws_start'||k==='pk_start'||k==='wl_mode'||k==='cron_wk'||k.indexOf('test_active_')===0);}
 function collectBackup(){var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey(k))data[k]=localStorage.getItem(k);}return{app:'Training',version:1,exported:new Date().toISOString(),data:data};}

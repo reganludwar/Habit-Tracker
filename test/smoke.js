@@ -1948,6 +1948,8 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(sandbox.daySwipeDir(-90,120,300)===0,'a mostly-vertical drag is ignored (no fighting the scroll)');
   ok(sandbox.daySwipeDir(-30,5,300)===0,'a short horizontal move is ignored');
   ok(sandbox.daySwipeDir(-90,10,1200)===0,'a slow drag is ignored');
+  ok(sandbox.tabSwipeTarget('day',1)==='week'&&sandbox.tabSwipeTarget('week',1)==='goals'&&sandbox.tabSwipeTarget('goals',1)==='stretch'&&sandbox.tabSwipeTarget('test',1)==='workout'&&sandbox.tabSwipeTarget('week',-1)==='day'&&sandbox.tabSwipeTarget('goals',-1)==='week','swipe steps through the tabs in bar order: Day, Week, Goals, Stretch, Test, Workout');
+  ok(sandbox.tabSwipeTarget('day',-1)===null&&sandbox.tabSwipeTarget('workout',1)===null&&sandbox.tabSwipeTarget('snacks',1)===null,'swipe stops at the ends and ignores non-bar views');
   // navDay wraps across week boundaries
   sandbox.viewMode='day';sandbox.weekOffset=0;sandbox.viewDow=6;sandbox.navDay(1);
   ok(sandbox.viewDow===0&&sandbox.weekOffset===1,'swiping past Saturday wraps to Sunday of the next week');
