@@ -1795,7 +1795,7 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   sandbox.loadState();
   var flh=sandbox.fatLossHTML(mon);
   ok(/lb to 175/.test(flh)&&/300 kcal\/day/.test(flh)&&/typed week/.test(flh),'fatLossHTML shows weight-to-goal and the typed-week deficit');
-  ok(!/Steps/.test(flh)&&!/Logged/.test(flh)&&!/Protein 1/.test(flh),'fatLossHTML no longer shows the synced Protein / Steps / Logged pills');
+  ok(!/<\/span>Steps/.test(flh)&&!/Logged/.test(flh)&&!/Protein 1/.test(flh),'fatLossHTML no longer shows the synced Protein / Steps / Logged pills');
   ok(/fl-plus/.test(flh)&&/logBonusIncline\(\)/.test(flh),'fatLossHTML exposes the one-tap bonus incline button');
   sandbox.logBonusIncline();
   var flh2=sandbox.fatLossHTML(mon);
@@ -2176,10 +2176,12 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   setWt(-14,171);r=sandbox.weeklyReview(wd);ok(r.weight.flat2w===false,'review: a drop in the earlier of the two weeks is not flat');
   setWt(0,169,{kcal:2000,out:2500,prot:180});
   r=sandbox.weeklyReview(wd);
-  ok(r.prot.typed&&r.prot.hit===1&&!r.steps&&!r.fib&&!r.dist,'review: protein is the typed average; no steps / fiber / distance tallies');
+  ok(r.prot.typed&&r.prot.hit===1&&r.steps.n===0&&!r.fib&&!r.dist,'review: protein is the typed average; steps empty until typed; no fiber / distance tallies');
   ok(r.nut&&Math.round(r.nut.deficit)===500,'review: deficit comes from the typed week');
   var h=sandbox.weeklyReviewHTML({wo:2,cZ2:95},wd);
   ok(/Weekly Review/.test(h)&&/95 min/.test(h)&&/2 \/ 3/.test(h)&&!/NaN|undefined|Steps|Fiber|Distance/.test(h),'review: card renders deficit, protein, Zone 2, workouts, no NaN and no synced rows');
+  sandbox.cronWkSet(2000,'180','2500',sandbox.cronWkStr(dd(0)),{wt:169,steps:8400});r=sandbox.weeklyReview(wd);h=sandbox.weeklyReviewHTML({wo:2,cZ2:95},wd);
+  ok(r.steps.n===1&&r.steps.hit===0&&/Steps/.test(h)&&/8,400\/day/.test(h)&&/typed weekly average/.test(h),'review: a typed steps average shows as a Steps row against the target');
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- the Apple Health sync is gone; Minimum day ----
@@ -2239,7 +2241,26 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     store.clear();_s2.forEach(function(v,k){store.set(k,v);});})();
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
-// ---- fat-loss coach: local suggestion, local suggestion, plan validation, approve/undo ----
+// ---- typed weekly steps: validation, review, plan basis, Week card ----
+(function(){
+  var _s=new Map(store);store.clear();
+  var K=sandbox.cronWkKeyAgo;
+  ok(sandbox.cronWkSet('','','',K(1),{steps:400})===false&&sandbox.cronWkSet('','','',K(1),{steps:60000})===false&&sandbox.cronWkSet('','','',K(1),{steps:'abc'})===false,'weekly steps: out-of-range or junk values are rejected');
+  ok(sandbox.cronWkSet('','','',K(1),{steps:8200})===true&&JSON.parse(store.get('cron_wk'))[K(1)].steps===8200,'weekly steps: a steps-only week saves');
+  ok(sandbox.cronWkSet(2000,'','2500',K(2),{steps:9000})===true&&sandbox.cronWkHistory(3)[0].avgStepsPerDay===9000,'weekly steps: stored next to the other weekly numbers and shown in the history');
+  ok(/id="cronSteps"/.test(sandbox.cronWkHTML(2,true))&&/9,000<\/b> steps\/day/.test(sandbox.cronWkHTML(2,true)),'weekly form has a steps box and shows the typed value');
+  store.clear();sandbox.cronWkSet('','','',K(1),{steps:6000});
+  var s1=sandbox.flSuggestPlan();ok(s1.basis.stepsAvg===null&&s1.stepsPerDay===10000,'plan: one typed week is not enough to base steps on');
+  sandbox.cronWkSet('','','',K(2),{steps:6400});s1=sandbox.flSuggestPlan();ok(s1.basis.stepsAvg===6200&&s1.basis.stepsDays===2&&s1.stepsPerDay===7000,'plan: two typed weeks (avg 6,200) -> +1,000 to the nearest 500 = 7,000');
+  store.clear();sandbox.cronWkSet('','','',K(1),{steps:11000});sandbox.cronWkSet('','','',K(2),{steps:10500});ok(sandbox.flSuggestPlan().stepsPerDay===10000,'plan: averaging above the target holds the target');
+  store.clear();var wd=sandbox.flWeekDates(0);ok(sandbox.stepsCardHTML(wd)==='','steps card: hidden with no typed steps');
+  sandbox.cronWkSet('','','',sandbox.cronWkStr(wd[0]),{steps:12000});sandbox.weekOffset=0;var sc=sandbox.stepsCardHTML(wd);
+  ok(/Steps/.test(sc)&&/12,000/.test(sc)&&/at or above/.test(sc)&&!/NaN|undefined/.test(sc),'steps card: shows the typed average vs the target and the last 5 weeks');
+  ok(sandbox.flWeekSummary(0).stepsAvg===12000,'Coach week summary carries the typed steps average');
+  store.clear();sandbox.cronWkSet(2000,'150','2500',K(1),{steps:9500});ok(sandbox.coachPlanNutrition().cronometerTyped.avgStepsPerDay===9500,'Coach payload carries the typed steps average');
+  store.clear();_s.forEach(function(v,k){store.set(k,v);});
+})();
+// ---- fat-loss coach: local suggestion, plan validation, approve/undo ----
 (function(){
   var _s=new Map(store);store.clear();
   var d=new Date();d.setHours(0,0,0,0);function ago(n){var x=new Date(d);x.setDate(d.getDate()-n);return x;}
