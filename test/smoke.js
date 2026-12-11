@@ -1936,6 +1936,14 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(sandbox.daySwipeDir(-90,10,1200)===0,'a slow drag is ignored');
   ok(sandbox.tabSwipeTarget('day',1)==='week'&&sandbox.tabSwipeTarget('week',1)==='goals'&&sandbox.tabSwipeTarget('goals',1)==='stretch'&&sandbox.tabSwipeTarget('test',1)==='workout'&&sandbox.tabSwipeTarget('week',-1)==='day'&&sandbox.tabSwipeTarget('goals',-1)==='week','swipe steps through the tabs in bar order: Day, Week, Goals, Stretch, Test, Workout');
   ok(sandbox.swipeStartBlocked({tagName:'INPUT',parentElement:null})===true,'a touch that starts in a text field never changes tab');
+  (function(){var _vm=sandbox.viewMode;sandbox.setView('day');
+    sandbox._daySwX=200;sandbox._daySwY=400;sandbox._daySwT=Date.now();sandbox._daySwOn=true;sandbox.tabSwipeCheck({clientX:170,clientY:402});
+    ok(sandbox.viewMode==='day'&&sandbox._daySwOn===true,'a short move does not change tab yet');
+    sandbox.tabSwipeCheck({clientX:60,clientY:405});
+    ok(sandbox.viewMode==='week'&&sandbox._daySwOn===false,'a long horizontal move changes tab on touchmove, without waiting for touchend (the browser may cancel the touch)');
+    sandbox._daySwX=200;sandbox._daySwY=300;sandbox._daySwT=Date.now();sandbox._daySwOn=true;sandbox.tabSwipeCheck({clientX:195,clientY:470});
+    ok(sandbox.viewMode==='week','a vertical drag never changes tab');
+    sandbox.setView(_vm);})();
   ok(sandbox.tabSwipeTarget('day',-1)===null&&sandbox.tabSwipeTarget('workout',1)===null&&sandbox.tabSwipeTarget('snacks',1)===null,'swipe stops at the ends and ignores non-bar views');
   // navDay wraps across week boundaries
   sandbox.viewMode='day';sandbox.weekOffset=0;sandbox.viewDow=6;sandbox.navDay(1);
