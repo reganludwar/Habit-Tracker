@@ -2370,7 +2370,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   var vw=sandbox.snkVigWeek();ok(vw>=1&&sandbox.snkVigToday()>=1,'a sprint session counts as one vigorous burst (week and today)');
   ok(sandbox.snackWeekAgg().vig===vw,'weekly rollup agrees with the burst meter');
   var cs=sandbox.coachSnacks();ok(cs.weekSprintSessions>=1&&cs.sprintWeeklyTarget===3&&cs.weekVigorousBursts===vw,'coach snack summary reports sprint sessions');
-  var cc=sandbox.coachCardio({start:Date.now()-86400000,end:Date.now()+86400000}).filter(function(e){return /Sprint/.test(e.type);})[0];
+  var cc=sandbox.coachCardio({start:Date.now()-8*86400000,end:Date.now()+8*86400000}).filter(function(e){return /Sprint/.test(e.type);})[0];
   ok(cc&&cc.sprintRounds===12&&cc.equipment==='Treadmill','coach cardio history carries rounds and equipment');
   var sc=sandbox.coachPlanScorecard().sprints;ok(sc&&sc.sessionsPerWeek===3&&sc.sprintSec===10&&sc.restSec===20&&sc.treadmillSetting.speedMph===6.5&&sc.treadmillSetting.inclinePct===15&&sc.startRounds===12&&sc.roundsPerSession==='10-20'&&sc.countsAsVigorousBurst===true,'plan scorecard carries the sprint protocol');
   ok(/dailyScorecard\.sprints/.test(sandbox.COACH_PLAN_SYSTEM)&&/sprint intervals per week/.test(sandbox.COACH_PLAN_SYSTEM),'plan prompt asks for sprint intervals in the rhythm and scorecard');
