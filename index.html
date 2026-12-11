@@ -432,6 +432,7 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .bc-day{display:flex;flex-direction:column;align-items:center;gap:4px}
 .bc-dot{width:25px;height:25px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;color:transparent}
 .bc-dot.hit{background:var(--green);border-color:var(--green);color:#04140d}
+.bc-dot.miss{border-color:var(--red);color:var(--red)}
 .bc-dl{font-size:0.56rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .wk-wrap{margin-top:13px}
 .wk-chart{display:flex;align-items:flex-end;gap:3px;height:64px;position:relative}
@@ -2073,7 +2074,7 @@ function calWeekCardHTML(wd){var sun=new Date(wd[0]);sun.setHours(0,0,0,0);var c
   else{right='<div class="bc-count"><span class="bc-ct">no average '+wkw+'</span></div>';sub=weekOffset<=0?'Add it under Weekly numbers below':'';}
   var dots='<div class="bc-dots">',hit=0,have=0,N=8;
   for(var w=-(N-1);w<=0;w++){var s2=new Date(sun);s2.setDate(sun.getDate()+w*7);var inf=calWeekInfo(s2);if(inf){have++;if(inf.ok)hit++;}
-    dots+='<div class="bc-day"><div class="bc-dot'+(inf&&inf.ok?' hit':'')+'">'+(inf&&inf.ok?'&#10003;':'')+'</div><div class="bc-dl">'+s2.getDate()+'</div></div>';}
+    dots+='<div class="bc-day"><div class="bc-dot'+(inf?(inf.ok?' hit':' miss'):'')+'">'+(inf?(inf.ok?'&#10003;':'&#10005;'):'')+'</div><div class="bc-dl">'+s2.getDate()+'</div></div>';}
   dots+='</div>';
   return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">Calories</div><div class="bc-right">'+right+'<div class="bc-avg">'+sub+'</div></div></div>'+dots+'<div class="wk-cap">'+hit+' of '+have+' weeks on target &middot; last '+N+' wks &middot; week-start dates</div></div>';}
 function bigThreeHTML(wd){var mets=[{name:'Workouts',done:woDoneOn,target:3},{name:'Cardio',done:cardioDoneOn,target:5},{name:'Calories'}];var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';for(var m=0;m<mets.length;m++){var mt=mets[m];if(mt.name==='Calories'){h+=calWeekCardHTML(wd);continue;}var wk=metricWeek(wd,mt.done),ser=weeklyMetricSeries(mt.done,WK_CHART_WEEKS),extra='';if(mt.name==='Cardio')extra='<div class="wk-sublbl">Zone 2 minutes / week</div>'+weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true);h+=bcCard(mt.name,wk.hit,mt.target,wkw,seriesAvg(ser),ser.length,bcDots(wk.cells),weekBars(ser,mt.target,false),extra);}h+='</div>';return h;}
