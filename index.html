@@ -423,29 +423,31 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .bc-top{display:flex;align-items:baseline;justify-content:space-between}
 .bc-name{font-size:0.95rem;font-weight:700;letter-spacing:.01em}
 .bc-right{text-align:right;flex-shrink:0}
-.bc-avg{font-size:0.62rem;color:var(--muted);letter-spacing:.02em;margin-top:3px}
+.bc-avg{font-size:0.8rem;color:var(--muted);letter-spacing:.02em;margin-top:3px}
 .bc-count{color:var(--muted);white-space:nowrap}
 .bc-cn{font-size:1.5rem;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
 .bc-count.ok .bc-cn{color:var(--green)}
-.bc-ct{font-size:0.7rem;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.bc-ct{font-size:0.8rem;font-weight:600;color:var(--muted);letter-spacing:.01em}
 .bc-dots{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
 .bc-day{display:flex;flex-direction:column;align-items:center;gap:4px}
 .bc-dot{width:25px;height:25px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;color:transparent}
 .bc-dot.hit{background:var(--green);border-color:var(--green);color:#04140d}
 .bc-dot.miss{border-color:var(--red);color:var(--red)}
-.bc-dl{font-size:0.56rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.bc-dl{font-size:0.66rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .wk-wrap{margin-top:13px}
 .wk-chart{display:flex;align-items:flex-end;gap:3px;height:64px;position:relative}
 .wk-bar-wrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
-.wk-bval{font-size:0.62rem;font-weight:700;color:var(--muted);margin-bottom:3px;line-height:1;font-variant-numeric:tabular-nums}
+.wk-bval{font-size:0.72rem;font-weight:700;color:var(--muted);margin-bottom:3px;line-height:1;font-variant-numeric:tabular-nums}
 .wk-bval.cur{color:var(--green)}
 .wk-bar{width:100%;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px;opacity:.5}
 .wk-bar.cur{background:var(--green);opacity:1}
 .wk-tline{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--muted);opacity:.45;pointer-events:none}
 .wk-molabels{display:flex;gap:3px;margin-top:4px}
-.wk-mo{flex:1;font-size:0.5rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden}
-.wk-cap{font-size:0.6rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:7px}
-.wk-sublbl{font-size:0.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:15px}
+.wk-mo{flex:1;font-size:0.62rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden}
+.wk-cap{font-size:0.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+.wk-sec{border-top:1px solid var(--border);margin-top:16px;padding-top:14px}
+.wk-sublbl{font-size:0.875rem;font-weight:700;letter-spacing:.01em;color:var(--text)}
+.wk-sec .wk-wrap{margin-top:10px}
 .wrow{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
 .wrow:last-child{border-bottom:none}
 .wilbl{font-size:0.875rem;font-weight:500;flex:1}
@@ -2112,7 +2114,7 @@ function calWeekCardHTML(wd){var sun=new Date(wd[0]);sun.setHours(0,0,0,0);var c
     dots+='<div class="bc-day"><div class="bc-dot'+(inf?(inf.ok?' hit':' miss'):'')+'">'+(inf?(inf.ok?'&#10003;':'&#10005;'):'')+'</div><div class="bc-dl">'+s2.getDate()+'</div></div>';}
   dots+='</div>';
   return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">Calories</div><div class="bc-right">'+right+'<div class="bc-avg">'+sub+'</div></div></div>'+dots+'<div class="wk-cap">'+hit+' of '+have+' weeks on target &middot; last '+N+' wks &middot; week-start dates</div></div>';}
-function bigThreeHTML(wd){var mets=[{name:'Workouts',done:woDoneOn,target:3},{name:'Cardio',done:cardioDoneOn,target:5},{name:'Calories'}];var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';for(var m=0;m<mets.length;m++){var mt=mets[m];if(mt.name==='Calories'){h+=calWeekCardHTML(wd);continue;}var wk=metricWeek(wd,mt.done),ser=weeklyMetricSeries(mt.done,WK_CHART_WEEKS),extra='';if(mt.name==='Cardio')extra='<div class="wk-sublbl">Zone 2 minutes / week</div>'+weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true);h+=bcCard(mt.name,wk.hit,mt.target,wkw,seriesAvg(ser),ser.length,bcDots(wk.cells),weekBars(ser,mt.target,false),extra);}h+='</div>';return h;}
+function bigThreeHTML(wd){var mets=[{name:'Workouts',done:woDoneOn,target:3},{name:'Cardio',done:cardioDoneOn,target:5},{name:'Calories'}];var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';for(var m=0;m<mets.length;m++){var mt=mets[m];if(mt.name==='Calories'){h+=calWeekCardHTML(wd);continue;}var wk=metricWeek(wd,mt.done),ser=weeklyMetricSeries(mt.done,WK_CHART_WEEKS),extra='';if(mt.name==='Cardio')extra='<div class="wk-sec"><div class="wk-sublbl">Zone 2 minutes per week</div>'+weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true)+'</div>';h+=bcCard(mt.name,wk.hit,mt.target,wkw,seriesAvg(ser),ser.length,bcDots(wk.cells),'<div class="wk-sec"><div class="wk-sublbl">'+mt.name+(mt.name==='Cardio'?' sessions':'')+' per week</div>'+weekBars(ser,mt.target,false)+'</div>',extra);}h+='</div>';return h;}
 /* Steps card (Week page): the viewed week's typed average steps/day vs the target, and the last 5 typed weeks. */
 function stepsCardHTML(wd){var tgt=stepTarget(),o=cronWkLoad(),sun=new Date(wd[0]);sun.setHours(0,0,0,0);var ser=[],any=false,v=null,i;
   for(i=-4;i<=0;i++){var s2=new Date(sun);s2.setDate(sun.getDate()+i*7);var e=o[cronWkStr(s2)],c=(e&&e.steps>0)?e.steps:0;if(c)any=true;if(i===0&&c)v=c;ser.push({wkAgo:-(i+weekOffset),count:c,sun:s2});}
