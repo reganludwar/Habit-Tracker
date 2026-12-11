@@ -1249,7 +1249,7 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   var z2ser=sandbox.weeklyValueSeries(sandbox.zone2MinOn,12);
   ok(z2ser.length===12&&z2ser[11].count===75,'weeklyValueSeries sums Zone 2 minutes for the current week (40+35)');
   var b3b=sandbox.bigThreeHTML(wd);
-  ok(/Zone 2 minutes \/ week/.test(b3b)&&/wk-sublbl/.test(b3b),'the Cardio card carries a Zone 2 minutes / week chart');
+  ok(/Zone 2 minutes per week/.test(b3b)&&/Cardio sessions per week/.test(b3b)&&/Workouts per week/.test(b3b),'each Big Three chart carries its own title (sessions, Zone 2 minutes, workouts)');
   ok(b3b.indexOf('Zone 2 minutes')>b3b.indexOf('>Cardio<')&&b3b.indexOf('Zone 2 minutes')<b3b.indexOf('>Calories<'),'the Zone 2 chart sits inside the Cardio card, under the cardio chart');
   // the boiled-down week view still drops the mobility-centric sections
   sandbox.viewDow=new Date().getDay();sandbox.renderWeek();
