@@ -2235,6 +2235,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     ok(a&&a.tgt===sandbox.CAL_TARGET&&a.ok,'weekly calories: no typed target falls back to CAL_TARGET');
     var h=sandbox.calWeekCardHTML(function(){var w=[];for(var i=0;i<7;i++){var d=new Date(wk(-1));d.setDate(d.getDate()+i);w.push(d);}return w;}());
     ok(/Calories/.test(h)&&/2,050/.test(h)&&/typed weekly average/.test(h)&&/of \d weeks on target/.test(h),'weekly calories card shows the average, its source and the on-target count');
+    ok(/bc-dot hit">&#10003;/.test(h)&&/bc-dot miss">&#10005;/.test(h),'calorie dots: a green tick for a week on target, a red x for a miss');
     sandbox.weekOffset=0;h=sandbox.calWeekCardHTML(function(){var w=[];for(var i=0;i<7;i++){var d=new Date(sun);d.setDate(d.getDate()+i);w.push(d);}return w;}());
     ok(/no average/.test(h)&&/Weekly numbers/.test(h),'weekly calories card nudges when this week has no average');
     ok(!/calTap/.test(sandbox.floorCardHTML(sandbox.getDateForDow(1)))&&/Vitamins/.test(sandbox.floorCardHTML(sandbox.getDateForDow(1))),'the Day floor no longer has a Calories tile');
