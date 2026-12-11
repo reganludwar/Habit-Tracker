@@ -245,8 +245,7 @@ ok(html2.indexOf('Load another day')>html2.indexOf('wo-finish'),'the action row 
 ok(/wo-coach-foot/.test(html2)&&/openCoach\(\)/.test(html2)&&html2.indexOf('AI Coach')>html2.indexOf('wo-finish'),'the AI Coach button renders at the foot of the workout page');
 
 // ===== v3: Strong-style grid + wheel weight picker + swipe-to-log =====
-ok(typeof sandbox.woOpenWheel==='function'&&typeof sandbox.woSwStart==='function','wheel + swipe handlers defined');
-ok(typeof sandbox.woGesMove==='function'&&typeof sandbox.woGesUp==='function','gesture move/up handlers defined');
+ok(typeof sandbox.woOpenWheel==='function'&&typeof sandbox.woSwStart==='undefined','wheel handler defined; the swipe-to-log handler is gone');
 ok(typeof sandbox.woWheelSet==='function'&&typeof sandbox.woWheelDone==='function','wheel set/done handlers defined');
 ok(sandbox.woRowType({input:'wr',load:'pb'})==='t-wr','woRowType wr->t-wr');
 ok(sandbox.woRowType({input:'reps',load:'bw'})==='t-reps','woRowType reps->t-reps');
@@ -259,7 +258,7 @@ const rhtml=sandbox.document.getElementById('root').innerHTML;
 ok(/wo-cols t-wr/.test(rhtml),'wr exercise renders column-header grid');
 ok(/>Weight<\/div>/.test(rhtml)&&/>Reps<\/div>/.test(rhtml),'header shows Weight + Reps labels');
 ok(/wo-wpill/.test(rhtml)&&/onclick="woOpenWheel/.test(rhtml),'weight pill opens the wheel on tap');
-ok(/onpointerdown="woSwStart/.test(rhtml),'set rows wired for swipe-to-complete');
+ok(/class="wo-chk[^"]*" onclick="woLogSet/.test(rhtml)&&!/woSwStart/.test(rhtml),'set rows log with the checkbox only (no row swipe)');
 ok(/wo-rest-divider/.test(rhtml),'rest shown as a divider between sets');
 ok(!/wo-sunit/.test(rhtml),'old clipped unit label is gone');
 ok(!/class="wo-step"/.test(rhtml)&&/onclick="woOpenReps/.test(rhtml),'reps stepper replaced with tap-to-open grid');
@@ -289,27 +288,14 @@ ok(sandbox.woSession.exercises[0].sets[1].weight===2.5,'Done keeps the selected 
 sandbox.woOpenWheel(0,1);sandbox.woWheelSet(sandbox.woSnapIdx(45));sandbox.woWheelDone();
 ok(sandbox.WO_LADDER.indexOf(sandbox.woSession.exercises[0].sets[1].weight)>=0,'wheel value is always on the ladder');
 
-// vertical drag on a row cancels the swipe (lets the page scroll)
-sandbox.woSwStart({clientX:50,clientY:100},0,0);
-sandbox.woGesMove({clientX:51,clientY:140,preventDefault(){}});
-ok(sandbox.woGes===null,'vertical drag cancels swipe');
-
-// swipe right past threshold logs the set done
-ok(wset.done!==true,'working set starts not-done before swipe');
-sandbox.woSwStart({clientX:50,clientY:100},0,1);
-sandbox.woGesMove({clientX:70,clientY:101,preventDefault(){}});
-ok(sandbox.woGes&&sandbox.woGes.axis==='x','swipe locks to horizontal axis');
-sandbox.woGesMove({clientX:260,clientY:101,preventDefault(){}});
-sandbox.woGesUp();
-ok(sandbox.woSession.exercises[0].sets[1].done===true,'swipe-right logged the set done via woLogSet');
-ok(sandbox.woRestRemain>0,'rest timer launched after swipe-complete');
+// the checkbox logs and undoes a set
+ok(wset.done!==true,'working set starts not-done');
+sandbox.woLogSet(0,1);
+ok(sandbox.woSession.exercises[0].sets[1].done===true,'tapping the checkbox logs the set done');
+ok(sandbox.woRestRemain>0,'rest timer launched after logging a set');
 sandbox.woRestEnd();
-// swipe left on a done set undoes it
-sandbox.woSwStart({clientX:260,clientY:100},0,1);
-sandbox.woGesMove({clientX:240,clientY:101,preventDefault(){}});
-sandbox.woGesMove({clientX:50,clientY:101,preventDefault(){}});
-sandbox.woGesUp();
-ok(sandbox.woSession.exercises[0].sets[1].done===false,'swipe-left undid the set');
+sandbox.woLogSet(0,1);
+ok(sandbox.woSession.exercises[0].sets[1].done===false,'tapping the checkbox again undoes the set');
 
 // ===== v4: Mobility separated from stretching =====
 ok(Array.isArray(sandbox.MOB_BASE)&&sandbox.MOB_BASE.length>=15,'MOB_BASE catalog exists (15+ drills)');
@@ -1949,6 +1935,7 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(sandbox.daySwipeDir(-30,5,300)===0,'a short horizontal move is ignored');
   ok(sandbox.daySwipeDir(-90,10,1200)===0,'a slow drag is ignored');
   ok(sandbox.tabSwipeTarget('day',1)==='week'&&sandbox.tabSwipeTarget('week',1)==='goals'&&sandbox.tabSwipeTarget('goals',1)==='stretch'&&sandbox.tabSwipeTarget('test',1)==='workout'&&sandbox.tabSwipeTarget('week',-1)==='day'&&sandbox.tabSwipeTarget('goals',-1)==='week','swipe steps through the tabs in bar order: Day, Week, Goals, Stretch, Test, Workout');
+  ok(sandbox.swipeStartBlocked({tagName:'INPUT',parentElement:null})===true,'a touch that starts in a text field never changes tab');
   ok(sandbox.tabSwipeTarget('day',-1)===null&&sandbox.tabSwipeTarget('workout',1)===null&&sandbox.tabSwipeTarget('snacks',1)===null,'swipe stops at the ends and ignores non-bar views');
   // navDay wraps across week boundaries
   sandbox.viewMode='day';sandbox.weekOffset=0;sandbox.viewDow=6;sandbox.navDay(1);

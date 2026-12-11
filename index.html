@@ -550,7 +550,6 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wo-set.t-reps,.wo-cols.t-reps{grid-template-columns:24px minmax(0,1fr) 100px 42px}
 .wo-set.t-time,.wo-cols.t-time{grid-template-columns:24px minmax(0,1fr) auto auto 42px}
 .wo-set>*{position:relative;z-index:1}
-.wo-set .wo-swfill{position:absolute;top:0;bottom:0;left:0;width:0;z-index:0;pointer-events:none;background:rgba(77,184,133,.18)}
 .wo-tag{font-size:0.875rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:#BDBDCC;text-align:center}
 .wo-tag.w{color:var(--blue)}
 .wo-prevcol{font-size:0.875rem;color:#BDBDCC;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2431,7 +2430,7 @@ function refreshToday(){var now=new Date();now.setHours(0,0,0,0);if(now.getTime(
 setInterval(function(){refreshToday();if(window._swMaybeReload)window._swMaybeReload();},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(stInterval)acquireWakeLock();if(woRestTimer){var _c=getCtx();if(_c&&_c.state==='suspended')_c.resume();woRestTick();}refreshToday();if(window._swMaybeReload)window._swMaybeReload();}});
 /* Swipe left/right anywhere to move between the bottom tabs, in bar order (no wrap at the ends). Day-by-day is the top arrows now.
-   Only a clearly horizontal, quick flick counts. Skipped: open sheets / timers / modals, the Workout tab (its rows swipe to log),
+   Only a clearly horizontal, quick flick counts. Skipped: open sheets / timers / modals,
    and touches that start in a text field or a horizontally scrolling strip. */
 var TAB_ORDER=['day','week','goals','stretch','test','workout'];
 function tabSwipeTarget(mode,dir){var i=TAB_ORDER.indexOf(mode);if(i<0||!dir)return null;var t=TAB_ORDER[i+dir];return t||null;}
@@ -2439,8 +2438,8 @@ function daySwipeDir(dx,dy,dt){if(dt>800)return 0;if(Math.abs(dx)<60||Math.abs(d
 function swipeOverlayOpen(){try{var q=document.querySelectorAll('.st-timer,.st-done,.ts-session,.cmodal');for(var i=0;i<q.length;i++){if(getComputedStyle(q[i]).display!=='none')return true;}}catch(e){}return false;}
 function swipeStartBlocked(el){try{for(var n=el;n&&n!==document.body;n=n.parentElement){var tg=n.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return true;var ox=getComputedStyle(n).overflowX;if((ox==='auto'||ox==='scroll')&&n.scrollWidth>n.clientWidth+2)return true;}}catch(e){}return false;}
 var _daySwX=0,_daySwY=0,_daySwT=0,_daySwOn=false;
-document.addEventListener('touchstart',function(e){_daySwOn=false;if(viewMode==='workout'||sheetMode||!e.touches||e.touches.length!==1||TAB_ORDER.indexOf(viewMode)<0)return;if(swipeStartBlocked(e.target)||swipeOverlayOpen())return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
-document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(viewMode==='workout'||sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);var nx=d?tabSwipeTarget(viewMode,d):null;if(nx){setView(nx);window.scrollTo(0,0);}},{passive:true});
+document.addEventListener('touchstart',function(e){_daySwOn=false;if(sheetMode||!e.touches||e.touches.length!==1||TAB_ORDER.indexOf(viewMode)<0)return;if(swipeStartBlocked(e.target)||swipeOverlayOpen())return;var t=e.touches[0];_daySwX=t.clientX;_daySwY=t.clientY;_daySwT=Date.now();_daySwOn=true;},{passive:true});
+document.addEventListener('touchend',function(e){if(!_daySwOn)return;_daySwOn=false;if(sheetMode)return;var t=e.changedTouches&&e.changedTouches[0];if(!t)return;var d=daySwipeDir(t.clientX-_daySwX,t.clientY-_daySwY,Date.now()-_daySwT);var nx=d?tabSwipeTarget(viewMode,d):null;if(nx){setView(nx);window.scrollTo(0,0);}},{passive:true});
 /* ── DATA BACKUP ──────────────────────────────────────── */
 function isBackupKey(k){return k&&(k.indexOf('tr_')===0||(k.indexOf('wo_')===0&&k!=='wo_trash')||k.indexOf('hl_')===0||k==='custom_stretches'||k==='custom_mobility'||k==='custom_tests'||k.indexOf('active_')===0||k==='stretch_times'||k==='test_log'||k==='profile_age'||k==='tight_areas'||k==='urgeEvents'||k==='fl_plan'||k==='wl_goal'||k==='pu_start'||k==='dh_start'||k==='pl_start'||k==='ws_start'||k==='pk_start'||k==='wl_mode'||k==='cron_wk'||k.indexOf('test_active_')===0);}
 function collectBackup(){var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey(k))data[k]=localStorage.getItem(k);}return{app:'Training',version:1,exported:new Date().toISOString(),data:data};}
@@ -3082,8 +3081,7 @@ function woRepsCell(ex,ei,si,set){return '<div class="wo-rpill" id="wo-r-'+ei+'-
 function woSetHTML(ex,ei,si){
   var set=ex.sets[si],isW=(set.tag==='W'),wn=0,j,t=woRowType(ex);
   for(j=0;j<=si;j++)if(ex.sets[j].tag!=='W')wn++;
-  var h='<div class="wo-set '+t+(set.done?' done':'')+'" id="wo-row-'+ei+'-'+si+'" onpointerdown="woSwStart(event,'+ei+','+si+')">';
-  h+='<div class="wo-swfill" id="wo-fill-'+ei+'-'+si+'"></div>';
+  var h='<div class="wo-set '+t+(set.done?' done':'')+'" id="wo-row-'+ei+'-'+si+'">';
   h+='<div class="wo-tag'+(isW?' w':'')+'">'+(isW?'W':wn)+'</div>';
   var rpeOn=!(woSession&&woSession.showRPE===false);
   var rpeChip='<span class="wo-rpe'+(set.rpe!=null?' set':'')+'" onpointerdown="event.stopPropagation()" onclick="woOpenRpe('+ei+','+si+')">'+(set.rpe!=null?('RPE '+set.rpe):'RPE')+'</span>';
@@ -3233,43 +3231,6 @@ function woSaveWeightToTmpl(){
 function woWheelScroll(){var el=document.getElementById('woWheel');if(!el)return;woWheelSet(Math.round((el.scrollTop||0)/48));}
 function woWheelTap(i){var el=document.getElementById('woWheel');if(el&&el.scrollTo)el.scrollTo({top:i*48,behavior:'smooth'});woWheelSet(i);}
 function woWheelDone(){closeSheet();}
-/* swipe a row to log/undo. woGes holds the active gesture; window listeners added on start, removed on end. */
-var woGes=null;
-function woEvXY(e){var t=(e&&e.touches&&e.touches[0])||(e&&e.changedTouches&&e.changedTouches[0])||e||{};return{x:t.clientX||0,y:t.clientY||0};}
-function woGesDetach(){try{window.removeEventListener('pointermove',woGesMove);window.removeEventListener('pointerup',woGesUp);window.removeEventListener('pointercancel',woGesUp);}catch(e){}}
-function woGesAttach(){try{window.addEventListener('pointermove',woGesMove);window.addEventListener('pointerup',woGesUp);window.addEventListener('pointercancel',woGesUp);}catch(e){}}
-function woSwStart(e,ei,si){
-  var set=woSession&&woSession.exercises[ei].sets[si];
-  if(!set)return;
-  var p=woEvXY(e);
-  woGes={type:'s',ei:ei,si:si,x0:p.x,y0:p.y,axis:null,dx:0,w:0,
-    row:document.getElementById('wo-row-'+ei+'-'+si),fill:document.getElementById('wo-fill-'+ei+'-'+si)};
-  woGesAttach();
-}
-function woGesMove(e){
-  if(!woGes)return;
-  var p=woEvXY(e);
-  var dx=p.x-woGes.x0,dy=p.y-woGes.y0;
-  if(woGes.axis==null){
-    if(Math.abs(dx)<7&&Math.abs(dy)<7)return;
-    if(Math.abs(dx)<=Math.abs(dy)){woGes=null;woGesDetach();return;} // vertical -> let the page scroll
-    woGes.axis='x';woGes.w=(woGes.row&&woGes.row.offsetWidth)||320;
-  }
-  woGes.dx=dx;
-  if(woGes.row)woGes.row.style.transform='translateX('+(dx*0.4)+'px)';
-  if(woGes.fill){woGes.fill.style.width=Math.min(100,Math.abs(dx)/(woGes.w*0.4)*100)+'%';woGes.fill.style.background=dx<0?'rgba(224,96,96,.18)':'rgba(77,184,133,.18)';}
-  if(e&&e.preventDefault)e.preventDefault();
-}
-function woGesUp(){
-  var g=woGes;woGes=null;woGesDetach();
-  if(!g)return;
-  if(g.row)g.row.style.transform='';
-  if(g.fill)g.fill.style.width='0';
-  if(g.axis==='x'&&Math.abs(g.dx)>=g.w*0.4){
-    var set=woSession.exercises[g.ei].sets[g.si],wantDone=g.dx>0;
-    if(set.done!==wantDone)woLogSet(g.ei,g.si);else renderWorkout();
-  }
-}
 var WO_REPS=(function(){var a=[];for(var i=1;i<=24;i++)a.push(i);return a;})();
 var woRepsCtx=null;
 function woOpenReps(ei,si){sheetMode='';var set=woSession.exercises[ei].sets[si];woRepsCtx={ei:ei,si:si};document.getElementById('shtTitle').textContent=woSession.exercises[ei].name;document.getElementById('shtSub').textContent='Tap to set reps';var h='<div class="num-grid">';for(var i=0;i<WO_REPS.length;i++){var n=WO_REPS[i];h+='<div class="num-btn'+(n===set.reps?' sel':'')+'" onclick="woPickReps('+n+')">'+n+'</div>';}h+='</div>';document.getElementById('shtBody').innerHTML=h;document.getElementById('overlay').classList.add('show');document.getElementById('sheet').classList.add('show');}
