@@ -1949,6 +1949,7 @@ ok(/freedom\.\s*<br>Go get it\./.test(sandbox.dayHeroHTML(new Date())),'mantra: 
   ok(sandbox.daySwipeDir(-30,5,300)===0,'a short horizontal move is ignored');
   ok(sandbox.daySwipeDir(-90,10,1200)===0,'a slow drag is ignored');
   ok(sandbox.tabSwipeTarget('day',1)==='week'&&sandbox.tabSwipeTarget('week',1)==='goals'&&sandbox.tabSwipeTarget('goals',1)==='stretch'&&sandbox.tabSwipeTarget('test',1)==='workout'&&sandbox.tabSwipeTarget('week',-1)==='day'&&sandbox.tabSwipeTarget('goals',-1)==='week','swipe steps through the tabs in bar order: Day, Week, Goals, Stretch, Test, Workout');
+  ok(sandbox.swipeStartBlocked({tagName:'DIV',classList:{contains:function(c){return c==='wo-set';}},parentElement:null})===true,'a touch that starts on a workout set row never changes tab (the row swipes to log/undo)');
   ok(sandbox.tabSwipeTarget('day',-1)===null&&sandbox.tabSwipeTarget('workout',1)===null&&sandbox.tabSwipeTarget('snacks',1)===null,'swipe stops at the ends and ignores non-bar views');
   // navDay wraps across week boundaries
   sandbox.viewMode='day';sandbox.weekOffset=0;sandbox.viewDow=6;sandbox.navDay(1);
