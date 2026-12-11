@@ -1481,7 +1481,7 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   sandbox.state={};sandbox.cardioDetOpen='';sandbox.renderCardioSheet();
   var _csheet=sandbox.document.getElementById('shtBody').innerHTML;
   ok(/Incline Walk/.test(_csheet)&&/Zone 2/.test(_csheet)&&/HIIT/.test(_csheet)&&/Zone 5/.test(_csheet)&&/Outdoor/.test(_csheet),'the cardio logger shows Incline Walk (Zone 2), Run (Outdoor), and HIIT (Zone 5)');
-  ok(/Sprint Intervals/.test(_csheet)&&/10s on \/ 20s off/.test(_csheet),'the logger offers Sprint Intervals (10s on / 20s off)');
+  ok(/Sprint Intervals/.test(_csheet)&&/All-out intervals/.test(_csheet),'the logger offers Sprint Intervals');
   ok(!/Bike/.test(_csheet)&&!/>Sprints</.test(_csheet)&&!/Treadmill<\/div>/.test(_csheet),'the retired Bike / Sprints / treadmill-run options are no longer shown');
   ok(sandbox.CARDIO_SHEET.length===4&&sandbox.CARDIO_SHEET[3]==='c_sint','the logger set is the three sessions plus Sprint Intervals');
   // retired types still count for old logs (so history is preserved), and incline is still treadmill
@@ -2349,10 +2349,10 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   store.clear();_s.forEach(function(v,k){store.set(k,v);});
 })();
 // ---- copy-report button gives visible feedback ----
-// ---- Sprint Intervals: 10s on / 20s off, logged as cardio, 3x/week goal, counts as a vigorous burst ----
+// ---- Sprint Intervals: configurable on/off (default 20/20), logged as cardio, logged as cardio, 3x/week goal, counts as a vigorous burst ----
 (function(){
   var _snap=new Map(store);store.clear();sandbox.state={};sandbox.cardioDetOpen='';
-  ok(sandbox.SPRINT.week===3&&sandbox.SPRINT.workSec===10&&sandbox.SPRINT.restSec===20&&sandbox.SPRINT.roundsMin===10&&sandbox.SPRINT.roundsMax===20,'protocol constants: 3x/week, 10s on, 20s off, 10-20 rounds');
+  ok(sandbox.SPRINT.week===3&&sandbox.SPRINT.workSec===20&&sandbox.SPRINT.restSec===20&&sandbox.SPRINT.roundsMin===8&&sandbox.SPRINT.roundsMax===16&&sandbox.SPRINT.presets.length===3,'protocol constants: 3x/week, default 20s on / 20s off, 8-16 rounds, three presets');
   ok(sandbox.cardioDoneOn({c_sint:true})===true,'a sprint session counts as cardio done for the day');
   sandbox.toggleCardioOpt('c_sint');sandbox.toggleCardioDet('c_sint');
   var h=sandbox.document.getElementById('shtBody').innerHTML;
@@ -2361,8 +2361,8 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   sandbox.sprintEquip('Bike');ok(sandbox.state.cdt_c_sint.equip==='Bike'&&/spin light/.test(sandbox.document.getElementById('shtBody').innerHTML),'picking Bike stores it and shows the bike cue');
   sandbox.sprintEquip('Bike');ok(sandbox.state.cdt_c_sint.equip===undefined,'tapping the same equipment again clears it');
   sandbox.sprintEquip('Treadmill');sandbox.state.cdt_c_sint.rounds=12;sandbox.save();
-  ok(sandbox.cardioDetSummary('c_sint')==='12 \u00d7 10s on / 20s off \u00b7 Treadmill \u00b7 6.5 mph \u00b7 15% incl','summary shows rounds, work/rest, equipment, speed and incline');
-  ok(sandbox.state.cdt_c_sint.work===10&&sandbox.state.cdt_c_sint.rest===20,'first use seeds 10s on / 20s off');
+  ok(sandbox.cardioDetSummary('c_sint')==='12 \u00d7 20s on / 20s off \u00b7 Treadmill \u00b7 6.5 mph \u00b7 15% incl','summary shows rounds, work/rest, equipment, speed and incline');
+  ok(sandbox.state.cdt_c_sint.work===20&&sandbox.state.cdt_c_sint.rest===20,'first use seeds 20s on / 20s off');
   sandbox.sprintEquip('Bike');ok(sandbox.state.cdt_c_sint.spd===undefined&&sandbox.state.cdt_c_sint.incl===undefined,'switching to Bike drops treadmill speed and incline');sandbox.sprintEquip('Treadmill');
   var _fk=[3,2,1].map(function(i){return {ms:i,id:'c_sint',type:'x',det:{spd:6.5,incl:15}};});
   ok(sandbox.cardioProgressNudge('c_sint',_fk)===null&&sandbox.cardioProgressNudge('c_incl',_fk.map(function(x){return {ms:x.ms,id:'c_incl',type:'x',det:x.det};}))!==null,'no +mph nudge on sprint sessions (other types still get one)');
@@ -2373,7 +2373,21 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   var cs=sandbox.coachSnacks();ok(cs.weekSprintSessions>=1&&cs.sprintWeeklyTarget===3&&cs.weekVigorousBursts===vw,'coach snack summary reports sprint sessions');
   var cc=sandbox.coachCardio({start:Date.now()-8*86400000,end:Date.now()+8*86400000}).filter(function(e){return /Sprint/.test(e.type);})[0];
   ok(cc&&cc.sprintRounds===12&&cc.equipment==='Treadmill','coach cardio history carries rounds and equipment');
-  var sc=sandbox.coachPlanScorecard().sprints;ok(sc&&sc.sessionsPerWeek===3&&sc.sprintSec===10&&sc.restSec===20&&sc.treadmillSetting.speedMph===6.5&&sc.treadmillSetting.inclinePct===15&&sc.startRounds===12&&sc.roundsPerSession==='10-20'&&sc.countsAsVigorousBurst===true,'plan scorecard carries the sprint protocol');
+  var sc=sandbox.coachPlanScorecard().sprints;ok(sc&&sc.sessionsPerWeek===3&&sc.sprintSec===20&&sc.restSec===20&&sc.treadmillSetting.speedMph===6.5&&sc.treadmillSetting.inclinePct===15&&sc.startRounds===10&&sc.roundsPerSession==='8-16'&&sc.countsAsVigorousBurst===true,'plan scorecard carries the sprint protocol');
+  /* presets, phase maths and the in-app timer */
+  var P=sandbox.sprintPhaseAt;
+  ok(P(0,20,20,10,180).phase==='warm'&&P(0,20,20,10,180).left===180&&P(179.5,20,20,10,180).phase==='warm','timer: warmup first');
+  ok(P(180,20,20,10,180).phase==='on'&&P(180,20,20,10,180).round===1&&P(180,20,20,10,180).left===20&&P(200,20,20,10,180).phase==='off'&&P(200,20,20,10,180).left===20&&P(220,20,20,10,180).phase==='on'&&P(220,20,20,10,180).round===2,'timer: on, off, then round 2');
+  ok(P(180+9*40+20,20,20,10,180).phase==='done'&&P(180+9*40+19,20,20,10,180).phase==='on'&&P(180+9*40+19,20,20,10,180).round===10,'timer: no rest after the last sprint, then done');
+  sandbox.state={};sandbox.sprintPreset(2);ok(sandbox.state.cdt_c_sint.work===30&&sandbox.state.cdt_c_sint.rest===30&&/snk-chip on" onclick="sprintPreset\(2\)/.test(sandbox.sprintDetFormHTML())&&/6&ndash;12 sprints/.test(sandbox.sprintDetFormHTML()),'preset chip sets on/off, highlights, and updates the rounds guide');
+  ok(/sprintTimerOpen\(\)/.test(sandbox.sprintDetFormHTML()),'form has a Start timer button');
+  sandbox.state={};sandbox.sprintPreset(1);sandbox.sprintTimerOpen();
+  ok(sandbox.spSetup.equip==='Treadmill'&&sandbox.spSetup.spd===6.5&&sandbox.spSetup.incl===15&&sandbox.spSetup.n===10,'timer setup defaults: treadmill, 6.5 mph, 15%, 10 sprints');
+  sandbox.spSetup.spd='7';sandbox.spSetup.incl='12';sandbox.spSetup.n='3';sandbox.sprintTimerStart();
+  var _d=sandbox.state.cdt_c_sint;ok(_d.equip==='Treadmill'&&_d.spd===7&&_d.incl===12&&_d.work===20&&_d.rest===20,'Start logs equipment, speed, incline and on/off right away');
+  sandbox.spT.start-=(180+40+5)*1000;sandbox.sprintFinish(false);ok(sandbox.state.cdt_c_sint.rounds===1,'stopping mid-way logs only completed sprints (1 done, the 2nd in progress)');
+  sandbox.state={};sandbox.sprintTimerOpen();sandbox.spSetup.n='3';sandbox.sprintTimerStart();sandbox.spT.start-=(180+3*40)*1000;sandbox.sprintTick();ok(sandbox.state.cdt_c_sint.rounds===3&&sandbox.spT.done===true,'a finished timer logs every planned sprint');
+  sandbox.sprintTimerClose();sandbox.state={};sandbox.sprintTimerOpen();sandbox.spSetup.equip='Bike';sandbox.sprintTimerStart();ok(sandbox.state.cdt_c_sint.equip==='Bike'&&sandbox.state.cdt_c_sint.spd===undefined,'Bike drops speed and incline');sandbox.sprintTimerExit();sandbox.sprintTimerClose();
   ok(/dailyScorecard\.sprints/.test(sandbox.COACH_PLAN_SYSTEM)&&/sprint intervals per week/.test(sandbox.COACH_PLAN_SYSTEM),'plan prompt asks for sprint intervals in the rhythm and scorecard');
   // equipment carries over to the next session, like the other detail fields
   (function(){var y=new Date();y.setDate(y.getDate()-3);store.set('tr_'+y.getFullYear()+'_'+(y.getMonth()+1)+'_'+y.getDate(),JSON.stringify({c_sint:true,cdt_c_sint:{rounds:14,equip:'Bike'}}));
