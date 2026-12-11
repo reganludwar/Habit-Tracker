@@ -1782,6 +1782,17 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   sandbox.loadState();
   var flh=sandbox.fatLossHTML(mon);
   ok(/lb to 175/.test(flh)&&/300 kcal\/day/.test(flh)&&/typed week/.test(flh),'fatLossHTML shows weight-to-goal and the typed-week deficit');
+  ok(/vs burned/.test(flh)&&/vs target/.test(flh)&&/under your 2,200/.test(flh),'fatLossHTML labels both numbers: vs burned (300 deficit) and vs target (200 under 2,200)');
+  // Goals-tab calorie charts: one for eaten vs target, one for eaten vs burned
+  sandbox.cronWkSet(2443,'','2310',sandbox.cronWkKeyAgo(1),{tgt:2200});
+  var cch=sandbox.calorieChartsHTML();
+  ok(/Eaten vs target/.test(cch)&&/Eaten vs burned/.test(cch)&&(cch.match(/<svg/g)||[]).length===2,'Goals shows two clearly titled calorie charts');
+  ok(/\+243/.test(cch)&&/\+133/.test(cch)&&/&#8722;200/.test(cch)&&/&#8722;300/.test(cch),'chart values: week A +243 target / +133 burned, week B -200 target / -300 burned');
+  var dsr=sandbox.wkDiffSeries('burned',8);ok(dsr.any===2&&dsr.avg===-83,'wkDiffSeries burned: 2 weeks, average of +133 and -300 is -83.5, shown as -83');
+  var dst=sandbox.wkDiffSeries('target',8);ok(dst.any===2,'wkDiffSeries target counts weeks without a typed burn');
+  sandbox.cronWkSet(2000,'','',sandbox.cronWkKeyAgo(0),{});sandbox.cronWkSet(2443,'','',sandbox.cronWkKeyAgo(1),{});
+  ok(sandbox.wkDiffSeries('burned',8).any===0&&sandbox.wkDiffSeries('target',8).any===2,'a week with no kcal burned appears in the target chart but not the burned chart');
+  store.delete('cron_wk');sandbox.cronWkSet(2000,'180','2300',sandbox.cronWkKeyAgo(0),{wt:189});
   ok(!/<\/span>Steps/.test(flh)&&!/Logged/.test(flh)&&!/Protein 1/.test(flh),'fatLossHTML no longer shows the synced Protein / Steps / Logged pills');
   ok(/fl-plus/.test(flh)&&/logBonusIncline\(\)/.test(flh),'fatLossHTML exposes the one-tap bonus incline button');
   sandbox.logBonusIncline();
