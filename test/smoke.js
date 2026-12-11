@@ -1249,7 +1249,8 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   var z2ser=sandbox.weeklyValueSeries(sandbox.zone2MinOn,12);
   ok(z2ser.length===12&&z2ser[11].count===75,'weeklyValueSeries sums Zone 2 minutes for the current week (40+35)');
   var b3b=sandbox.bigThreeHTML(wd);
-  ok((b3b.match(/class="wcard bc-card"/g)||[]).length===5,'Big Three = five separate cards: Workouts, Cardio this week, Cardio sessions per week, Zone 2 minutes per week, Calories');
+  ok((b3b.match(/class="wcard bc-card"/g)||[]).length===6,'Big Three = six separate cards: Workouts this week and per week, Cardio this week and per week, Zone 2 per week, Calories');
+  ok(/>Workouts this week</.test(b3b)&&b3b.indexOf('>Workouts this week<')<b3b.indexOf('>Workouts per week<')&&b3b.indexOf('>Workouts per week<')<b3b.indexOf('>Cardio this week<'),'workouts are two titled cards, before Cardio');
   ok(/>Cardio this week</.test(b3b)&&/>Cardio sessions per week</.test(b3b)&&/>Zone 2 minutes per week</.test(b3b)&&b3b.indexOf('>Cardio this week<')<b3b.indexOf('>Cardio sessions per week<')&&b3b.indexOf('>Cardio sessions per week<')<b3b.indexOf('>Zone 2 minutes per week<')&&b3b.indexOf('>Zone 2 minutes per week<')<b3b.indexOf('>Calories<'),'each cardio chart is its own titled card, in order, before Calories');
   // the boiled-down week view still drops the mobility-centric sections
   sandbox.viewDow=new Date().getDay();sandbox.renderWeek();

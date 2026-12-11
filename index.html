@@ -2114,9 +2114,10 @@ function calWeekCardHTML(wd){var sun=new Date(wd[0]);sun.setHours(0,0,0,0);var c
 /* A card that is just a titled chart (no dots), like the Calories card is its own card. sub = small right-hand note. */
 function chartCard(title,sub,chart){return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">'+title+'</div><div class="bc-right"><div class="bc-avg" style="margin-top:0">'+sub+'</div></div></div>'+chart+'</div>';}
 function bigThreeHTML(wd){var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';
-  /* Workouts: one card (this week's dots + the per-week chart). */
+  /* Workouts: two cards, like Cardio (this week's dots, then the per-week chart). */
   var wkW=metricWeek(wd,woDoneOn),serW=weeklyMetricSeries(woDoneOn,WK_CHART_WEEKS);
-  h+=bcCard('Workouts',wkW.hit,3,wkw,seriesAvg(serW),serW.length,bcDots(wkW.cells),weekBars(serW,3,false));
+  h+=bcCard('Workouts '+wkw,wkW.hit,3,'workouts',seriesAvg(serW),serW.length,bcDots(wkW.cells),'');
+  h+=chartCard('Workouts per week','avg '+seriesAvg(serW)+'/wk &middot; '+serW.length+' wks',weekBars(serW,3,false));
   /* Cardio: three separate cards, each titled for what it shows. */
   var wkC=metricWeek(wd,cardioDoneOn),serC=weeklyMetricSeries(cardioDoneOn,WK_CHART_WEEKS);
   h+=bcCard('Cardio '+wkw,wkC.hit,5,'sessions',seriesAvg(serC),serC.length,bcDots(wkC.cells),'');
