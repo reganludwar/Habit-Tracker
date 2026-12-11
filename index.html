@@ -445,9 +445,6 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wk-molabels{display:flex;gap:3px;margin-top:4px}
 .wk-mo{flex:1;font-size:0.62rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden}
 .wk-cap{font-size:0.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:7px}
-.wk-sec{border-top:2px solid var(--muted);border-top-color:color-mix(in srgb,var(--muted) 60%,transparent);margin-top:22px;padding-top:18px}
-.wk-sublbl{font-size:0.875rem;font-weight:700;letter-spacing:.01em;color:var(--text)}
-.wk-sec .wk-wrap{margin-top:10px}
 .wrow{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
 .wrow:last-child{border-bottom:none}
 .wilbl{font-size:0.875rem;font-weight:500;flex:1}
@@ -2114,7 +2111,18 @@ function calWeekCardHTML(wd){var sun=new Date(wd[0]);sun.setHours(0,0,0,0);var c
     dots+='<div class="bc-day"><div class="bc-dot'+(inf?(inf.ok?' hit':' miss'):'')+'">'+(inf?(inf.ok?'&#10003;':'&#10005;'):'')+'</div><div class="bc-dl">'+s2.getDate()+'</div></div>';}
   dots+='</div>';
   return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">Calories</div><div class="bc-right">'+right+'<div class="bc-avg">'+sub+'</div></div></div>'+dots+'<div class="wk-cap">'+hit+' of '+have+' weeks on target &middot; last '+N+' wks &middot; week-start dates</div></div>';}
-function bigThreeHTML(wd){var mets=[{name:'Workouts',done:woDoneOn,target:3},{name:'Cardio',done:cardioDoneOn,target:5},{name:'Calories'}];var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';for(var m=0;m<mets.length;m++){var mt=mets[m];if(mt.name==='Calories'){h+=calWeekCardHTML(wd);continue;}var wk=metricWeek(wd,mt.done),ser=weeklyMetricSeries(mt.done,WK_CHART_WEEKS),extra='';if(mt.name==='Cardio')extra='<div class="wk-sec"><div class="wk-sublbl">Zone 2 minutes per week</div>'+weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true)+'</div>';h+=bcCard(mt.name,wk.hit,mt.target,wkw,seriesAvg(ser),ser.length,bcDots(wk.cells),'<div class="wk-sec"><div class="wk-sublbl">'+mt.name+(mt.name==='Cardio'?' sessions':'')+' per week</div>'+weekBars(ser,mt.target,false)+'</div>',extra);}h+='</div>';return h;}
+/* A card that is just a titled chart (no dots), like the Calories card is its own card. sub = small right-hand note. */
+function chartCard(title,sub,chart){return '<div class="wcard bc-card"><div class="bc-top"><div class="bc-name">'+title+'</div><div class="bc-right"><div class="bc-avg" style="margin-top:0">'+sub+'</div></div></div>'+chart+'</div>';}
+function bigThreeHTML(wd){var wkw=(weekOffset===0?'this week':relativeWeekLabel(weekOffset).toLowerCase());var h='<div class="sec"><div class="sec-lbl">The Big Three</div>';
+  /* Workouts: one card (this week's dots + the per-week chart). */
+  var wkW=metricWeek(wd,woDoneOn),serW=weeklyMetricSeries(woDoneOn,WK_CHART_WEEKS);
+  h+=bcCard('Workouts',wkW.hit,3,wkw,seriesAvg(serW),serW.length,bcDots(wkW.cells),weekBars(serW,3,false));
+  /* Cardio: three separate cards, each titled for what it shows. */
+  var wkC=metricWeek(wd,cardioDoneOn),serC=weeklyMetricSeries(cardioDoneOn,WK_CHART_WEEKS);
+  h+=bcCard('Cardio '+wkw,wkC.hit,5,'sessions',seriesAvg(serC),serC.length,bcDots(wkC.cells),'');
+  h+=chartCard('Cardio sessions per week','avg '+seriesAvg(serC)+'/wk &middot; '+serC.length+' wks',weekBars(serC,5,false));
+  h+=chartCard('Zone 2 minutes per week','',weekBars(weeklyValueSeries(zone2MinOn,WK_CHART_WEEKS),CARDIO_Z2_TIERS.target,true));
+  h+=calWeekCardHTML(wd);h+='</div>';return h;}
 /* Steps card (Week page): the viewed week's typed average steps/day vs the target, and the last 5 typed weeks. */
 function stepsCardHTML(wd){var tgt=stepTarget(),o=cronWkLoad(),sun=new Date(wd[0]);sun.setHours(0,0,0,0);var ser=[],any=false,v=null,i;
   for(i=-4;i<=0;i++){var s2=new Date(sun);s2.setDate(sun.getDate()+i*7);var e=o[cronWkStr(s2)],c=(e&&e.steps>0)?e.steps:0;if(c)any=true;if(i===0&&c)v=c;ser.push({wkAgo:-(i+weekOffset),count:c,sun:s2});}
