@@ -2533,6 +2533,17 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
     delW(14);delW(28);
     var st2=sandbox.wlStats();
     ok(st2.actualRate==null&&st2.status==='behind','wlStats: with no weight trend yet, status is behind');
+    ok(st2.noTrend===true&&st2.sinceRate!=null&&st2.sinceRate>-1.5&&st2.sinceRate<-0.5,'wlStats: one typed week is "no trend" but gives a since-start rate (200 to 190 over ~13 wk)');
+    sandbox.renderGoals();
+    var nt=sandbox.document.getElementById('root').innerHTML;
+    ok(/since start/.test(nt)&&!/needs 2 wks/.test(nt),'Actual tile shows the since-start pace instead of "no data"');
+    ok(/Not enough weigh-ins for a trend/.test(nt)&&/wl-banner notrend/.test(nt)&&!/trend isn.t moving down/.test(nt),'no-trend banner is neutral (not the red "Behind" message)');
+    ok(/Start 200/.test(nt)&&/Goal 185/.test(nt)&&/You 190/.test(nt)&&/wl-legend/.test(nt),'chart labels start, goal and "You" weights and shows a legend');
+    sandbox.wlSaveGoal({startW:200,startMs:nowMs-3*864e5,goalW:185,targetMs:nowMs+60*864e5});
+    var st2b=sandbox.wlStats();
+    ok(st2b.sinceRate==null,'wlStats: under 7 days since the start there is no since-start rate yet');
+    sandbox.renderGoals();ok(/needs 2 wks/.test(sandbox.document.getElementById('root').innerHTML),'Actual tile says "needs 2 wks" when there is nothing to compute');
+    sandbox.wlSaveGoal({startW:200,startMs:nowMs-90*864e5,goalW:185,targetMs:nowMs+60*864e5});
     // done: current at/under goal weight
     setW(0,184);
     var st3=sandbox.wlStats();

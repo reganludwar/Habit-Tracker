@@ -139,7 +139,11 @@ body{background:var(--bg);color:var(--text);font-family:-apple-system,sans-serif
 .wl-banner{margin-top:10px;padding:9px 11px;border-radius:8px;font-size:0.8rem;line-height:1.35;border:1px solid var(--border)}
 .wl-banner.ahead,.wl-banner.ontrack,.wl-banner.done{color:var(--green);border-color:var(--green);background:rgba(74,190,120,.08)}
 .wl-banner.behind{color:var(--red);border-color:var(--red);background:rgba(224,96,96,.08)}
+.wl-banner.notrend{color:var(--fg);background:var(--card)}
 .wl-banner b{font-weight:800}
+.wl-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:0.7rem;color:var(--muted);margin:2px 0 10px}
+.wl-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.wl-legend i.dash{height:0;background:none;border-top:2px dashed}
 .pu-goal-btn{margin-top:10px;width:100%;padding:10px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-weight:700;font-size:0.8rem;cursor:pointer}
 .wl-foot{display:flex;gap:14px;margin-top:10px}
 .wl-foot span{font-size:0.7rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer}
@@ -1702,13 +1706,17 @@ function wlStats(){var g=wlGoal();if(!g)return null;var now=Date.now();
   var requiredDeficit=Math.round(requiredRate*3500/7);
   var wt=weightTrend(),actualRate=(wt&&wt.ratePerWeek!=null)?wt.ratePerWeek:null;
   var projMs=null;if(remaining<=0)projMs=now;else if(actualRate!=null&&actualRate<-0.02)projMs=now+(remaining/(-actualRate))*6048e5;
+  /* One typed week is not a trend. Until there are two, "since start" uses the start weight and date as the first point. */
+  var sinceDays=(now-g.startMs)/864e5,hasTyped=!!(wa&&wa.n>0);
+  var sinceRate=(actualRate==null&&hasTyped&&sinceDays>=7)?Math.round((cur-g.startW)/(sinceDays/7)*100)/100:null;
+  var noTrend=(actualRate==null&&remaining>0);
   var status='unknown';
   if(remaining<=0)status='done';
   else if(actualRate==null||actualRate>=-0.02)status='behind';
   else if(projMs!=null){var grace=4*864e5;status=(projMs<=g.targetMs-grace)?'ahead':(projMs<=g.targetMs+grace?'ontrack':'behind');}
   return {goal:g,current:cur,toLose:Math.round(toLose*10)/10,lost:Math.round(lost*10)/10,remaining:Math.round(remaining*10)/10,
     pct:pct,daysLeft:daysLeft,weeksLeft:Math.round(weeksLeft*10)/10,requiredRate:Math.round(requiredRate*100)/100,
-    requiredDeficit:requiredDeficit,actualRate:actualRate,projMs:projMs,status:status};}
+    requiredDeficit:requiredDeficit,actualRate:actualRate,sinceRate:sinceRate,noTrend:noTrend,projMs:projMs,status:status};}
 function inclBonusList(ds){return (ds||state).inclBonus||[];}
 function logBonusIncline(){if(!state.inclBonus)state.inclBonus=[];state.inclBonus.push({min:INCL_BONUS_DEF.min,incl:INCL_BONUS_DEF.incl,ts:Date.now()});save();renderDay();}
 function undoBonusIncline(ts){var l=state.inclBonus||[];for(var i=l.length-1;i>=0;i--)if(l[i].ts===ts){l.splice(i,1);break;}save();renderDay();}
@@ -1901,30 +1909,46 @@ function wlDateInputVal(ms){var d=new Date(ms),m=d.getMonth()+1,day=d.getDate();
 /* The glide-path chart: the straight target line (start→goal by the deadline), the actual
    smoothed weight trend so far, a "today" marker, and a dashed projection to the deadline at
    the current rate (green on/ahead, red behind). SVG scales to the card width, ratio fixed. */
-function wlChartSVG(st){var g=st.goal,W=320,H=150,PX=8,PY=12,i;
+function wlTrendCol(st){return(st.actualRate!=null&&st.actualRate<-0.02)?'var(--green)':'var(--accent)';}
+function wlChartSVG(st){var g=st.goal,W=320,H=160,PXL=30,PXR=10,PYT=20,PYB=18,i;
   var series=woWeightSeries(400).filter(function(p){return p.ms>=g.startMs-864e5;});
   var xMin=g.startMs,xMax=g.targetMs;
   var ws=[g.startW,g.goalW,st.current];for(i=0;i<series.length;i++)ws.push(series[i].w);
   var projAt=(st.actualRate!=null)?(st.current+st.actualRate*st.weeksLeft):null;if(projAt!=null)ws.push(projAt);
   var yHi=Math.max.apply(null,ws)+1,yLo=Math.min.apply(null,ws)-1;if(yHi-yLo<2){yHi+=1;yLo-=1;}
-  function X(ms){var t=(ms-xMin)/((xMax-xMin)||1);if(t<0)t=0;if(t>1)t=1;return(PX+t*(W-2*PX)).toFixed(1);}
-  function Y(w){var t=(yHi-w)/((yHi-yLo)||1);if(t<0)t=0;if(t>1)t=1;return(PY+t*(H-2*PY)).toFixed(1);}
-  var now=Date.now();
+  function X(ms){var t=(ms-xMin)/((xMax-xMin)||1);if(t<0)t=0;if(t>1)t=1;return(PXL+t*(W-PXL-PXR)).toFixed(1);}
+  function Y(w){var t=(yHi-w)/((yHi-yLo)||1);if(t<0)t=0;if(t>1)t=1;return(PYT+t*(H-PYT-PYB)).toFixed(1);}
+  function T(x,y,txt,anchor,col,wt){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="9" font-weight="'+(wt||600)+'" fill="'+col+'">'+txt+'</text>';}
+  var now=Date.now(),col=wlTrendCol(st);
   var s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+  /* weight ticks on the left (whole-lb steps), with faint guide lines */
+  var rng=yHi-yLo,step=rng<=4?1:(rng<=8?2:(rng<=20?5:10));
+  for(var tv=Math.ceil(yLo/step)*step;tv<=yHi;tv+=step){var ty=Y(tv);
+    s+='<line x1="'+PXL+'" y1="'+ty+'" x2="'+(W-PXR)+'" y2="'+ty+'" stroke="var(--border)" stroke-width="0.5" opacity="0.6"/>'+T(PXL-4,(+ty+3).toFixed(1),tv,'end','var(--muted)',500);}
   var mt=new Date(g.startMs);mt.setDate(1);mt.setHours(0,0,0,0);mt.setMonth(mt.getMonth()+1);
-  for(var gi=0;gi<24&&mt.getTime()<g.targetMs;gi++){var mx=X(mt.getTime());s+='<line x1="'+mx+'" y1="'+(H-PY)+'" x2="'+mx+'" y2="'+(H-PY-4)+'" stroke="var(--border)" stroke-width="1"/>';mt.setMonth(mt.getMonth()+1);}
-  s+='<line x1="'+X(g.startMs)+'" y1="'+Y(g.startW)+'" x2="'+X(g.targetMs)+'" y2="'+Y(g.goalW)+'" stroke="var(--muted)" stroke-width="1.5" opacity="0.55"/>';
-  s+='<line x1="'+X(now)+'" y1="'+PY+'" x2="'+X(now)+'" y2="'+(H-PY)+'" stroke="var(--border)" stroke-width="1"/>';
+  for(var gi=0;gi<24&&mt.getTime()<g.targetMs;gi++){var mx=X(mt.getTime());s+='<line x1="'+mx+'" y1="'+(H-PYB)+'" x2="'+mx+'" y2="'+(H-PYB-4)+'" stroke="var(--border)" stroke-width="1"/>';mt.setMonth(mt.getMonth()+1);}
+  /* target glide path */
+  s+='<line x1="'+X(g.startMs)+'" y1="'+Y(g.startW)+'" x2="'+X(g.targetMs)+'" y2="'+Y(g.goalW)+'" stroke="var(--muted)" stroke-width="1.5" opacity="0.7"/>';
+  s+='<line x1="'+X(now)+'" y1="'+PYT+'" x2="'+X(now)+'" y2="'+(H-PYB)+'" stroke="var(--border)" stroke-width="1"/>';
+  /* your weight: the typed weekly points; with fewer than two, a line from the start weight to now */
   var ptsIn=series.filter(function(p){return p.ms<=now+864e5;});
   if(ptsIn.length>=2){var poly='';for(i=0;i<ptsIn.length;i++)poly+=X(ptsIn[i].ms)+','+Y(ptsIn[i].w)+' ';
-    var col=(st.actualRate!=null&&st.actualRate<-0.02)?'var(--green)':'var(--accent)';
     s+='<polyline points="'+poly.replace(/\s+$/,'')+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';}
+  else if(ptsIn.length===1)s+='<line x1="'+X(g.startMs)+'" y1="'+Y(g.startW)+'" x2="'+X(now)+'" y2="'+Y(st.current)+'" stroke="'+col+'" stroke-width="2"/>';
   if(projAt!=null){var pcol=(st.status==='behind')?'var(--red)':'var(--green)';
     s+='<line x1="'+X(now)+'" y1="'+Y(st.current)+'" x2="'+X(g.targetMs)+'" y2="'+Y(projAt)+'" stroke="'+pcol+'" stroke-width="1.5" stroke-dasharray="4 3"/>';}
-  s+='<circle cx="'+X(now)+'" cy="'+Y(st.current)+'" r="3" fill="var(--fg)"/>';
+  /* start and goal markers, then the "you are here" dot on top */
+  s+='<circle cx="'+X(g.startMs)+'" cy="'+Y(g.startW)+'" r="3" fill="var(--muted)"/>'+T(X(g.startMs),(Y(g.startW)-7).toFixed(1),'Start '+g.startW,'start','var(--muted)');
+  s+='<circle cx="'+X(g.targetMs)+'" cy="'+Y(g.goalW)+'" r="3.5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>'+T(X(g.targetMs),(+Y(g.goalW)+15).toFixed(1),'Goal '+g.goalW,'end','var(--muted)');
+  var nx=+X(now),late=nx>W*0.6;
+  s+='<circle cx="'+nx+'" cy="'+Y(st.current)+'" r="7" fill="'+col+'" opacity="0.28"/><circle cx="'+nx+'" cy="'+Y(st.current)+'" r="4.5" fill="'+col+'" stroke="var(--fg)" stroke-width="1.2"/>';
+  s+=T((late?nx-9:nx+9).toFixed(1),(+Y(st.current)+15).toFixed(1),'You '+(Math.round(st.current*10)/10),late?'end':'start',col,800);
   s+='</svg>';return s;}
+function wlLegendHTML(st){var c=wlTrendCol(st);
+  return '<div class="wl-legend"><span><i style="background:var(--muted)"></i>Target path</span><span><i style="background:'+c+'"></i>Your weight</span>'+(st.actualRate!=null?'<span><i class="dash" style="border-color:'+((st.status==='behind')?'var(--red)':'var(--green)')+'"></i>Projected</span>':'')+'</div>';}
 function wlBannerText(st){var g=st.goal;
   if(st.status==='done')return '<b>Goal reached</b> — you hit '+g.goalW+' lb. 💪';
+  if(st.noTrend)return 'Not enough weigh-ins for a trend yet. You need '+st.requiredRate.toFixed(2)+' lb/wk ('+st.remaining+' lb in '+st.weeksLeft+' wk) to reach '+g.goalW+' by '+wlFmtShort(g.targetMs)+'.';
   if(st.status==='behind'){
     if(st.actualRate==null||st.actualRate>=-0.02)return '<b>Behind</b> — the trend isn’t moving down yet. You need '+st.requiredRate.toFixed(2)+' lb/wk ('+st.remaining+' lb in '+st.weeksLeft+' wk) to reach '+g.goalW+' by '+wlFmtShort(g.targetMs)+'.';
     return '<b>Behind</b> — at '+Math.abs(st.actualRate).toFixed(2)+' lb/wk you’d reach goal around '+wlFmtShort(st.projMs)+', after the '+wlFmtShort(g.targetMs)+' deadline. Tighten to ~'+st.requiredRate.toFixed(2)+' lb/wk.';}
@@ -1937,14 +1961,16 @@ function wlDashHTML(vd){
   var h='<div class="dsec"><div class="sec-lbl">Weight-Loss Goal</div><div class="sec-card wl-card">';
   h+='<div class="wl-hd"><div class="wl-lost"><b>'+st.lost+'</b><span class="wl-lost-u">of '+st.toLose+' lb lost</span></div><div class="wl-pct">'+st.pct+'%</div></div>';
   h+='<div class="wl-bar"><div class="wl-bar-fill" style="width:'+st.pct+'%"></div></div>';
-  h+='<div class="wl-chart">'+wlChartSVG(st)+'</div>';
+  h+='<div class="wl-chart">'+wlChartSVG(st)+'</div>'+wlLegendHTML(st);
   var reqTxt=(st.remaining<=0)?'—':(st.requiredRate.toFixed(2)+' lb/wk');
-  var actTxt=(st.actualRate==null)?'no data':((st.actualRate<0?'':'+')+st.actualRate.toFixed(2)+' lb/wk');
+  var actVal=(st.actualRate!=null)?st.actualRate:st.sinceRate;
+  var actTxt=(actVal==null)?'needs 2 wks':((actVal<0?'':'+')+actVal.toFixed(2)+' lb/wk');
+  var actLbl=(st.actualRate==null&&st.sinceRate!=null)?'Actual · since start':'Actual';
   var projTxt=(st.projMs!=null)?wlFmtShort(st.projMs):'—';
   h+='<div class="wl-row"><div class="wl-stat"><div class="wl-stat-l">Need</div><div class="wl-stat-v">'+reqTxt+'</div></div>';
-  h+='<div class="wl-stat"><div class="wl-stat-l">Actual</div><div class="wl-stat-v">'+actTxt+'</div></div>';
+  h+='<div class="wl-stat"><div class="wl-stat-l">'+actLbl+'</div><div class="wl-stat-v">'+actTxt+'</div></div>';
   h+='<div class="wl-stat"><div class="wl-stat-l">'+(st.daysLeft>=0?st.daysLeft+'d left':'past due')+'</div><div class="wl-stat-v">'+projTxt+'</div></div></div>';
-  h+='<div class="wl-banner '+st.status+'">'+wlBannerText(st)+'</div>';
+  h+='<div class="wl-banner '+(st.noTrend?'notrend':st.status)+'">'+wlBannerText(st)+'</div>';
   var wd=wlWeekDelta(),mi=wlNextMilestone(st),notes=[];
   if(wd){var dv=wd.delta,dcol=dv<-0.05?'var(--green)':(dv>0.05?'var(--red)':'var(--muted)');
     notes.push('This week: <b style="color:'+dcol+'">'+(dv<=0?'−':'+')+Math.abs(dv)+' lb</b>'+(st.requiredRate>0?' · need −'+st.requiredRate.toFixed(2)+'/wk':''));}
