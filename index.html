@@ -1910,7 +1910,7 @@ function wlDateInputVal(ms){var d=new Date(ms),m=d.getMonth()+1,day=d.getDate();
    smoothed weight trend so far, a "today" marker, and a dashed projection to the deadline at
    the current rate (green on/ahead, red behind). SVG scales to the card width, ratio fixed. */
 function wlTrendCol(st){return(st.actualRate!=null&&st.actualRate<-0.02)?'var(--green)':'var(--accent)';}
-function wlChartSVG(st){var g=st.goal,W=320,H=160,PXL=30,PXR=10,PYT=20,PYB=18,i;
+function wlChartSVG(st){var g=st.goal,W=320,H=160,PXL=36,PXR=10,PYT=24,PYB=20,i;
   var series=woWeightSeries(400).filter(function(p){return p.ms>=g.startMs-864e5;});
   var xMin=g.startMs,xMax=g.targetMs;
   var ws=[g.startW,g.goalW,st.current];for(i=0;i<series.length;i++)ws.push(series[i].w);
@@ -1918,7 +1918,7 @@ function wlChartSVG(st){var g=st.goal,W=320,H=160,PXL=30,PXR=10,PYT=20,PYB=18,i;
   var yHi=Math.max.apply(null,ws)+1,yLo=Math.min.apply(null,ws)-1;if(yHi-yLo<2){yHi+=1;yLo-=1;}
   function X(ms){var t=(ms-xMin)/((xMax-xMin)||1);if(t<0)t=0;if(t>1)t=1;return(PXL+t*(W-PXL-PXR)).toFixed(1);}
   function Y(w){var t=(yHi-w)/((yHi-yLo)||1);if(t<0)t=0;if(t>1)t=1;return(PYT+t*(H-PYT-PYB)).toFixed(1);}
-  function T(x,y,txt,anchor,col,wt){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="9" font-weight="'+(wt||600)+'" fill="'+col+'">'+txt+'</text>';}
+  function T(x,y,txt,anchor,col,wt){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="12.5" font-weight="'+(wt||600)+'" fill="'+col+'">'+txt+'</text>';}
   var now=Date.now(),col=wlTrendCol(st);
   var s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
   /* weight ticks on the left (whole-lb steps), with faint guide lines */
@@ -1942,7 +1942,7 @@ function wlChartSVG(st){var g=st.goal,W=320,H=160,PXL=30,PXR=10,PYT=20,PYB=18,i;
   s+='<circle cx="'+X(g.targetMs)+'" cy="'+Y(g.goalW)+'" r="3.5" fill="none" stroke="var(--muted)" stroke-width="1.5"/>'+T(X(g.targetMs),(+Y(g.goalW)+15).toFixed(1),'Goal '+g.goalW,'end','var(--muted)');
   var nx=+X(now),late=nx>W*0.6;
   s+='<circle cx="'+nx+'" cy="'+Y(st.current)+'" r="7" fill="'+col+'" opacity="0.28"/><circle cx="'+nx+'" cy="'+Y(st.current)+'" r="4.5" fill="'+col+'" stroke="var(--fg)" stroke-width="1.2"/>';
-  s+=T((late?nx-9:nx+9).toFixed(1),(+Y(st.current)+15).toFixed(1),'You '+(Math.round(st.current*10)/10),late?'end':'start',col,800);
+  s+=T((late?nx-9:nx+9).toFixed(1),Math.min(+Y(st.current)+34,H-PYB-2).toFixed(1),'You '+(Math.round(st.current*10)/10),late?'end':'start',col,800);
   s+='</svg>';return s;}
 function wlLegendHTML(st){var c=wlTrendCol(st);
   return '<div class="wl-legend"><span><i style="background:var(--muted)"></i>Target path</span><span><i style="background:'+c+'"></i>Your weight</span>'+(st.actualRate!=null?'<span><i class="dash" style="border-color:'+((st.status==='behind')?'var(--red)':'var(--green)')+'"></i>Projected</span>':'')+'</div>';}
