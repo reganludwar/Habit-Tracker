@@ -1715,9 +1715,9 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   var _gv={viewDow:sandbox.viewDow,weekOffset:sandbox.weekOffset,state:sandbox.state,coachRange:sandbox.coachRange,coachKind:sandbox.coachKind};
   // per-session threshold: a session qualifies at >= 20 min in Wahoo Zone 2
   ok(sandbox.cardioZ2Qualifies(20)===true&&sandbox.cardioZ2Qualifies(19.5)===false,'a session qualifies at >=20 Zone 2 min, not below');
-  // tiers: floor 90 / target 150 / ceiling 180
-  ok(sandbox.cardioZ2Tier(60).key==='under','under 90 min reads as Building');
-  ok(sandbox.cardioZ2Tier(90).key==='floor'&&sandbox.cardioZ2Tier(150).key==='target'&&sandbox.cardioZ2Tier(185).key==='ceiling','tiers map to floor / target / ceiling at 90 / 150 / 180');
+  // tiers: floor 60 / target 90 / ceiling 120
+  ok(sandbox.cardioZ2Tier(30).key==='under','under 60 min reads as Building');
+  ok(sandbox.cardioZ2Tier(60).key==='floor'&&sandbox.cardioZ2Tier(90).key==='target'&&sandbox.cardioZ2Tier(125).key==='ceiling','tiers map to floor / target / ceiling at 60 / 90 / 120');
   // weekly accumulation: sum Zone 2 minutes + count qualifying sessions across the viewed week
   sandbox.weekOffset=0;
   var mon=sandbox.getDateForDow(1),wed=sandbox.getDateForDow(3),fri=sandbox.getDateForDow(5);
@@ -1731,9 +1731,9 @@ sandbox.localStorage.removeItem('wo_daytag');sandbox.localStorage.removeItem(san
   sandbox.viewDow=1;sandbox.loadState();
   var sum=sandbox.cardioDetSummary('c_mill');
   ok(/25 min Z2/.test(sum)&&/✓/.test(sum),'cardio summary shows Zone 2 minutes with a qualifying check');
-  // §7 feedback — qualifying message shows the running weekly total (25+32+8 = 65 / 150)
+  // §7 feedback — qualifying message shows the running weekly total (25+32+8 = 65 / 90)
   var noteOk=sandbox.cardioZ2NoteInner('c_mill');
-  ok(/25 min Zone 2/.test(noteOk)&&/week 65\/150/.test(noteOk),'qualifying feedback shows the running weekly Zone 2 total');
+  ok(/25 min Zone 2/.test(noteOk)&&/week 65\/90/.test(noteOk),'qualifying feedback shows the running weekly Zone 2 total');
   // §7 feedback — under 20 min, no HR: neutral "short of counting", never a fail/penalty verdict
   sandbox.viewDow=5;sandbox.loadState();
   var noteUnder=sandbox.cardioZ2NoteInner('c_sprt');
@@ -2283,7 +2283,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   var s0=sandbox.flSuggestPlan();ok(s0.stepsPerDay===10000&&s0.z2Week===45&&s0.sessions===2&&s0.basis.stepsAvg===null,'suggest: no data -> hold the step target, start Zone 2 at 45 min (2 sessions)');
   ok(sandbox.flSuggestPlan().stepsPerDay===10000&&sandbox.flSuggestPlan().basis.stepsAvg===null,'suggest: with no step data the step target is held');
   store.clear();seedZ2(60);var s1=sandbox.flSuggestPlan();ok(s1.z2Week===70&&s1.basis.z2WeeklyAvg===60,'suggest: Zone 2 average 60 -> +20% rounded to 5 = 70 ('+s1.z2Week+')');
-  store.clear();seedZ2(170);ok(sandbox.flSuggestPlan().z2Week===180,'suggest: Zone 2 is capped at the 180 ceiling');
+  store.clear();seedZ2(170);ok(sandbox.flSuggestPlan().z2Week===120,'suggest: Zone 2 is capped at the 120 ceiling');
   // validation / clamp of a model-proposed plan
   store.clear();seedZ2(60);
   ok(sandbox.flValidPlan({stepsPerDay:100,z2Week:60})===null&&sandbox.flValidPlan({stepsPerDay:'abc',z2Week:60})===null&&sandbox.flValidPlan(null)===null,'validate: nonsense plans are rejected');
@@ -2361,7 +2361,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
 // ---- Sprint Intervals: configurable on/off (default 20/20), logged as cardio, logged as cardio, 3x/week goal, counts as a vigorous burst ----
 (function(){
   var _snap=new Map(store);store.clear();sandbox.state={};sandbox.cardioDetOpen='';
-  ok(sandbox.SPRINT.week===3&&sandbox.SPRINT.workSec===20&&sandbox.SPRINT.restSec===20&&sandbox.SPRINT.roundsMin===8&&sandbox.SPRINT.roundsMax===16&&sandbox.SPRINT.presets.length===3,'protocol constants: 3x/week, default 20s on / 20s off, 8-16 rounds, three presets');
+  ok(sandbox.SPRINT.week===2&&sandbox.SPRINT.weekFloor===1&&sandbox.SPRINT.workSec===20&&sandbox.SPRINT.restSec===20&&sandbox.SPRINT.roundsMin===8&&sandbox.SPRINT.roundsMax===16&&sandbox.SPRINT.presets.length===3,'protocol constants: 2x/week (floor 1), default 20s on / 20s off, 8-16 rounds, three presets');
   ok(sandbox.cardioDoneOn({c_sint:true})===true,'a sprint session counts as cardio done for the day');
   sandbox.toggleCardioOpt('c_sint');sandbox.toggleCardioDet('c_sint');
   var h=sandbox.document.getElementById('shtBody').innerHTML;
@@ -2379,10 +2379,10 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   ok(sandbox.sprintWeek()>=1&&sandbox.weekStats().sint>=1,'week count and weekStats see the session');
   var vw=sandbox.snkVigWeek();ok(vw>=1&&sandbox.snkVigToday()>=1,'a sprint session counts as one vigorous burst (week and today)');
   ok(sandbox.snackWeekAgg().vig===vw,'weekly rollup agrees with the burst meter');
-  var cs=sandbox.coachSnacks();ok(cs.weekSprintSessions>=1&&cs.sprintWeeklyTarget===3&&cs.weekVigorousBursts===vw,'coach snack summary reports sprint sessions');
+  var cs=sandbox.coachSnacks();ok(cs.weekSprintSessions>=1&&cs.sprintWeeklyTarget===2&&cs.sprintWeeklyFloor===1&&cs.weekVigorousBursts===vw,'coach snack summary reports sprint sessions');
   var cc=sandbox.coachCardio({start:Date.now()-8*86400000,end:Date.now()+8*86400000}).filter(function(e){return /Sprint/.test(e.type);})[0];
   ok(cc&&cc.sprintRounds===12&&cc.equipment==='Treadmill','coach cardio history carries rounds and equipment');
-  var sc=sandbox.coachPlanScorecard().sprints;ok(sc&&sc.sessionsPerWeek===3&&sc.sprintSec===20&&sc.restSec===20&&sc.treadmillSetting.speedMph===6.5&&sc.treadmillSetting.inclinePct===15&&sc.startRounds===10&&sc.roundsPerSession==='8-16'&&sc.countsAsVigorousBurst===true,'plan scorecard carries the sprint protocol');
+  var sc=sandbox.coachPlanScorecard().sprints;ok(sc&&sc.sessionsPerWeek===2&&sc.sessionsPerWeekFloor===1&&sc.sprintSec===20&&sc.restSec===20&&sc.treadmillSetting.speedMph===6.5&&sc.treadmillSetting.inclinePct===15&&sc.startRounds===10&&sc.roundsPerSession==='8-16'&&sc.countsAsVigorousBurst===true,'plan scorecard carries the sprint protocol');
   /* presets, phase maths and the in-app timer */
   var P=sandbox.sprintPhaseAt;
   ok(P(0,20,20,10,180).phase==='warm'&&P(0,20,20,10,180).left===180&&P(179.5,20,20,10,180).phase==='warm','timer: warmup first');
@@ -2458,7 +2458,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   ok(g.length===5&&g.filter(function(x){return x.goal==='Pull-Ups';})[0].current===2&&g.filter(function(x){return x.goal==='Pull-Ups';})[0].target===10,'plan payload lists all five test goals with current and target');
   ok(g.filter(function(x){return x.goal==='Plank';})[0].baselineLogged===false&&g.filter(function(x){return x.goal==='Plank';})[0].current===null,'a goal with no test yet is flagged baselineLogged:false');
   ok('weightLoss' in p&&'nutrition' in p&&'trainingLoad' in p,'plan payload also carries weight loss, nutrition and training load');
-  ok(p.dailyScorecard&&p.dailyScorecard.proteinG===170&&p.dailyScorecard.liftsPerWeek===3&&p.dailyScorecard.zone2.targetMinPerWeek===150&&p.dailyScorecard.snacks.vigorousBurstsPerWeek===6&&p.dailyScorecard.stepsPerDay>0,'plan payload carries a fixed daily scorecard (protein, lifts, Zone 2, snacks, steps)');
+  ok(p.dailyScorecard&&p.dailyScorecard.proteinG===170&&p.dailyScorecard.liftsPerWeek===3&&p.dailyScorecard.zone2.targetMinPerWeek===90&&p.dailyScorecard.snacks.vigorousBurstsPerWeek===6&&p.dailyScorecard.stepsPerDay>0,'plan payload carries a fixed daily scorecard (protein, lifts, Zone 2, snacks, steps)');
   (function(){var n0=sandbox.coachPlanNutrition,w0=sandbox.coachWeightLoss;
     sandbox.coachPlanNutrition=function(){return {avgCaloriesOut:2059,avgCaloriesIn:2408};};sandbox.coachWeightLoss=function(){return {requiredDeficitKcal:469};};
     var c=sandbox.coachPlanScorecard().calories;ok(c&&c.fullDeficitIntakeKcal===1590&&c.belowSafeFloor===false&&c.currentAvgIntakeKcal===2408,'scorecard calorie target = burn minus required deficit (2059-469 -> 1590)');

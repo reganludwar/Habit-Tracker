@@ -63,9 +63,11 @@ Per-session is the unit; **weekly accumulation moves expenditure.**
 
 | Tier | Weekly Zone 2 minutes |
 |---|---|
-| Floor | 90 min/wk (≈ 3 × 30) |
-| Target | 150 min/wk |
-| Ceiling | 180-200+ min/wk |
+| Floor | 60 min/wk (≈ 2 × 30) |
+| Target | 90 min/wk |
+| Ceiling | 120 min/wk |
+
+*Updated 2026-12-31 for the fat-loss phase (was 90 / 150 / 180): walks now carry the daily low-intensity load, sprints run 2x/week (second optional), so Zone 2 is the smaller base.*
 
 App tracks a running weekly total of Zone 2 minutes vs tier. This is the headline number — more important than any single session's grade.
 
