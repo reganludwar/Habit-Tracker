@@ -1241,7 +1241,9 @@ var EXTRA_STR=[
   {name:'Spinal Twist',note:'Each side',cue:'On back, knee across the body. Both shoulders grounded. Let gravity do the work.',sec:60},
   {name:'Frog Stretch',note:'',cue:'Knees wide, ankles in line with the knees, shins down. Sit hips back toward the heels with a flat back. Breathe into the inner thighs — ease in slowly.',sec:90},
   {name:'Behind-Back Clasp',note:'',cue:'Stand tall, clasp hands behind your back, straighten the arms and lift them up and away. Chest open, shoulders down. Feel it across the chest and front of the shoulders.',sec:60},
-  {name:'Seated Forward Fold',note:'',cue:'Sit tall, legs straight, feet flexed. Hinge from the hips and reach toward your feet with a long back. Stop where you feel the hamstrings; do not round down to force it.',sec:60}
+  {name:'Seated Forward Fold',note:'',cue:'Sit tall, legs straight, feet flexed. Hinge from the hips and reach toward your feet with a long back. Stop where you feel the hamstrings; do not round down to force it.',sec:60},
+  {name:'Levator Scapulae Stretch',note:'Each side',cue:'Sit tall. Turn your head about 45 degrees to one side and look down toward that armpit (nose to armpit). Rest that-side hand on the back of your head and let its weight add a gentle pull. Keep the same-side shoulder down. Ease in, no forcing, stop at any sharp pain or tingling.',sec:40},
+  {name:'Upper Trap Stretch',note:'Each side',cue:'Sit tall. Tip one ear toward the same-side shoulder (ear toward armpit), keeping your nose forward. Rest that-side hand on the side of your head for a light pull. Reach the other arm down and away. Ease in, no forcing, stop at any sharp pain or tingling.',sec:40}
 ];
 var ALL_BASE=FLOOR_STR.concat(EXTRA_STR);
 /* Mobility drills — active, controlled movement + activation/stability, distinct from the static
@@ -1288,7 +1290,7 @@ var TIGHT_AREAS=[
 /* mobility 'area' label -> canonical tight-area keys (core/activation work maps to nothing tight) */
 var MOB_AREA_MAP={'Neck':['neck'],'Shoulders':['shoulders'],'Core / Shoulders':['shoulders'],'Spine':['tspine','lowerback'],'T-Spine':['tspine'],'Core':[],'Glutes':['glutes'],'Hips':['hips'],'Ankles':['ankles'],'Wrists':['wrists']};
 /* stretch catalog id (FLOOR_STR then EXTRA_STR => b0..b10) -> canonical tight-area keys */
-var STR_AREA_MAP={b0:['quads','hips'],b1:['hips','glutes'],b2:['hamstrings','lowerback'],b3:['tspine'],b4:['chest','shoulders'],b5:['hips'],b6:['hips','glutes'],b7:['hips'],b8:['hamstrings','hips'],b9:['shoulders'],b10:['tspine','glutes'],b11:['hips','glutes'],b12:['chest','shoulders'],b13:['hamstrings','lowerback']};
+var STR_AREA_MAP={b0:['quads','hips'],b1:['hips','glutes'],b2:['hamstrings','lowerback'],b3:['tspine'],b4:['chest','shoulders'],b5:['hips'],b6:['hips','glutes'],b7:['hips'],b8:['hamstrings','hips'],b9:['shoulders'],b10:['tspine','glutes'],b11:['hips','glutes'],b12:['chest','shoulders'],b13:['hamstrings','lowerback'],b14:['neck'],b15:['neck','shoulders']};
 function areaLbl(k){for(var i=0;i<TIGHT_AREAS.length;i++)if(TIGHT_AREAS[i].key===k)return TIGHT_AREAS[i].lbl;return k;}
 function catalogAreas(id,mobAreaStr){if(id&&STR_AREA_MAP[id])return STR_AREA_MAP[id].slice();if(mobAreaStr&&MOB_AREA_MAP[mobAreaStr])return MOB_AREA_MAP[mobAreaStr].slice();return [];}
 var WOM=[[],['chest','shoulders','triceps'],['quads','glutes','hamstrings'],['back','biceps'],['quads','glutes','hamstrings'],['chest','back','biceps','shoulders','triceps'],[]];

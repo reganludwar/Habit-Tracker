@@ -463,6 +463,15 @@ ok(_cm3['b13'].areas.indexOf('hamstrings')>=0,'Seated Forward Fold carries a ham
 ok(/seated_forward_fold\.webp/.test(sandbox.getStretchSVG('b13'))&&/forward_fold\.webp/.test(sandbox.getStretchSVG('b2')),'both forward folds point at their own image');
 ok(sandbox.stCatalogByName('floor','Seated Forward Fold').id==='b13','Seated Forward Fold resolves by name');
 
+// Neck stretches (b14, b15) appended without renumbering; in the catalog but not the default routine
+var _cm4=sandbox.getCatalogMap();
+ok(_cm4['b14']&&_cm4['b14'].name==='Levator Scapulae Stretch'&&_cm4['b15']&&_cm4['b15'].name==='Upper Trap Stretch','neck stretches are b14 and b15');
+ok(_cm4['b13'].name==='Seated Forward Fold','adding neck stretches did not renumber b13');
+ok(_cm4['b14'].note==='Each side'&&_cm4['b15'].note==='Each side','neck stretches are done each side');
+ok(_cm4['b14'].areas.indexOf('neck')>=0&&_cm4['b15'].areas.indexOf('neck')>=0,'neck stretches carry the neck area tag');
+ok(sandbox.stCatalogByName('floor','Upper Trap Stretch').id==='b15','Upper Trap Stretch resolves by name');
+ok(sandbox.loadActiveList('floor').indexOf('b14')<0&&sandbox.loadActiveList('floor').indexOf('b15')<0,'neck stretches are not in the default routine');
+
 // ===== v6: reps grid, rest-after-final-set, rest-tick audio, badge removed =====
 sandbox.viewDow=1;sandbox.weekOffset=0;sandbox.loadState();sandbox.woSession=null;sandbox.woEditing=false;sandbox.renderWorkout();
 // reps grid picker
