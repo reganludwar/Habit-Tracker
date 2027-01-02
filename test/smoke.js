@@ -2408,7 +2408,7 @@ ok(!/healthSyncNow|Sync Apple Health|openHealthSheet/.test(html),'the Apple Heal
   sandbox.sprintTimerClose();sandbox.state={};sandbox.sprintTimerOpen();sandbox.spSetup.equip='Bike';sandbox.sprintTimerStart();ok(sandbox.state.cdt_c_sint.equip==='Bike'&&sandbox.state.cdt_c_sint.spd===undefined,'Bike drops speed and incline');sandbox.sprintTimerExit();sandbox.sprintTimerClose();
   ok(/dailyScorecard\.sprints/.test(sandbox.COACH_PLAN_SYSTEM)&&/sprint intervals per week/.test(sandbox.COACH_PLAN_SYSTEM),'plan prompt asks for sprint intervals in the rhythm and scorecard');
   // equipment carries over to the next session, like the other detail fields
-  (function(){var y=new Date();y.setDate(y.getDate()-3);store.set('tr_'+y.getFullYear()+'_'+(y.getMonth()+1)+'_'+y.getDate(),JSON.stringify({c_sint:true,cdt_c_sint:{rounds:14,equip:'Bike'}}));
+  (function(){var y=sandbox.getDateForDow(sandbox.viewDow);y.setDate(y.getDate()-3);store.set('tr_'+y.getFullYear()+'_'+(y.getMonth()+1)+'_'+y.getDate(),JSON.stringify({c_sint:true,cdt_c_sint:{rounds:14,equip:'Bike'}}));
     var prev=sandbox.lastCardioDet('c_sint');ok(prev&&prev.rounds===14&&prev.equip==='Bike','next session starts from the last one: rounds and equipment carry over');})();
   // a day with none logged does not count
   sandbox.state={};ok(sandbox.snkVigToday()===0,'no sprint logged, no burst today');
